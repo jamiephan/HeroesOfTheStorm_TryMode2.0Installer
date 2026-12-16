@@ -14,6 +14,8 @@ import MapTableHelp from './MapTableHelp';
 import ExternalLink from './shared/ExternalLink';
 import { IconDownload, IconFileUp, IconPlay, IconRefresh } from './shared/Icons';
 
+const FIXED_POPPER_CONFIG = { strategy: 'fixed' as const };
+
 export default function MapTable() {
   const {
     state,
@@ -150,7 +152,7 @@ export default function MapTable() {
                       <IconFileUp size={14} />
                       <span>Install Local Map File</span>
                     </Dropdown.Toggle>
-                    <Dropdown.Menu popperConfig={{ strategy: 'fixed' }}>
+                    <Dropdown.Menu popperConfig={FIXED_POPPER_CONFIG} style={{ position: 'fixed' }}>
                       {state.mapSlots.map((slot) => (
                         <Dropdown.Item key={slot.id} onClick={() => handlePickLocalFile(slot)}>
                           {slot.name}

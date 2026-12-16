@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import App from '../App';
@@ -244,6 +244,8 @@ describe('App UI integration', () => {
 
     await screen.findByText('Alterac Pass');
 
+    expect(screen.queryByRole('button', { name: 'Links' })).not.toBeInTheDocument();
+
     const settingsBtn = screen.getByRole('button', { name: 'Settings' });
     expect(settingsBtn).toHaveTextContent('');
 
@@ -251,13 +253,22 @@ describe('App UI integration', () => {
     expect(await screen.findByText('D:\\Games\\Heroes of the Storm')).toBeInTheDocument();
     expect(screen.queryByText('Battle.net product.db')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'About' })).not.toBeInTheDocument();
-    expect(screen.getByText('v2.0.0')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open Folder' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'More Options' })).not.toBeInTheDocument();
     expect(screen.queryByText('showStormMapGenerator')).not.toBeInTheDocument();
     expect(screen.queryByText('skipHeroesPathCheck')).not.toBeInTheDocument();
 
     const dialog = screen.getByRole('dialog');
+    const versionLink = within(dialog).getByRole('link', { name: 'v2.0.0' });
+    expect(versionLink).toHaveAttribute(
+      'href',
+      'https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/releases/tag/v2.0.0',
+    );
+    const sourceLink = within(dialog).getByRole('link', { name: 'Source Code' });
+    expect(sourceLink).toHaveAttribute(
+      'href',
+      'https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer',
+    );
     const closeButtons = dialog.querySelectorAll('button');
     const footerCloseBtn = Array.from(closeButtons).find((b) => b.textContent?.trim() === 'Close');
     expect(footerCloseBtn).toBeUndefined();

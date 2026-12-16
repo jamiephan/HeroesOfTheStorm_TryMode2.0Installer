@@ -100,6 +100,28 @@ body {
   padding-right: 0.5rem;
 }
 
+.btn-outline-light {
+  --bs-btn-color: rgba(255, 255, 255, 0.88);
+  --bs-btn-border-color: rgba(255, 255, 255, 0.28);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: rgba(255, 255, 255, 0.12);
+  --bs-btn-hover-border-color: rgba(255, 255, 255, 0.45);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: rgba(255, 255, 255, 0.18);
+  --bs-btn-active-border-color: rgba(255, 255, 255, 0.5);
+  --bs-btn-disabled-color: rgba(255, 255, 255, 0.45);
+  --bs-btn-disabled-border-color: rgba(255, 255, 255, 0.16);
+  color: var(--bs-btn-color);
+  border-width: 1px;
+  box-shadow: none;
+}
+
+.btn-outline-light:hover,
+.btn-outline-light:active,
+.btn-outline-light:focus-visible {
+  box-shadow: none;
+}
+
 .btn-navbar-icon {
   width: 2.375rem;
   height: 2.375rem;
@@ -130,6 +152,15 @@ body {
 .dropdown-menu {
   border-color: var(--app-border-subtle);
   box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.55);
+}
+
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-hover-bg: rgba(255, 255, 255, 0.06);
+}
+
+.table > :not(caption) > * > * {
+  text-shadow: 0 1px 3px rgba(10, 4, 24, 0.9);
 }
 
 .modal-header .btn-close {

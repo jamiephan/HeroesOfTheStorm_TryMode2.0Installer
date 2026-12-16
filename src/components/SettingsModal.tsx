@@ -1,7 +1,10 @@
 import { Button, Modal } from 'react-bootstrap';
 import { useGlobalContext } from '../context/GlobalContext';
 import Config from './Config';
+import ExternalLink from './shared/ExternalLink';
 import { IconRefresh, IconSettings } from './shared/Icons';
+
+const REPO_URL = 'https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer';
 
 export default function SettingsModal() {
   const { state, closeSettingsModal, checkForUpdates } = useGlobalContext();
@@ -29,9 +32,17 @@ export default function SettingsModal() {
         <Config />
       </Modal.Body>
       <Modal.Footer className="d-flex align-items-center justify-content-between py-2">
-        <span className="small text-body-secondary">
-          {state.appVersion ? `v${state.appVersion}` : ''}
-        </span>
+        <div className="d-flex align-items-center gap-2 small text-body-secondary">
+          {state.appVersion && (
+            <>
+              <ExternalLink href={`${REPO_URL}/releases/tag/v${state.appVersion}`}>
+                v{state.appVersion}
+              </ExternalLink>
+              <span aria-hidden="true">·</span>
+            </>
+          )}
+          <ExternalLink href={REPO_URL}>Source Code</ExternalLink>
+        </div>
         <Button
           variant="outline-light"
           size="sm"
