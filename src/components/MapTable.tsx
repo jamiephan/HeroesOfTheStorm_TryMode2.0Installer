@@ -85,8 +85,7 @@ export default function MapTable() {
     }
   };
 
-  const isWindows = settings?.platform === 'windows';
-  const totalColumns = 1 + (isWindows ? 1 : 0) + state.mapSlots.length;
+  const totalColumns = 2 + state.mapSlots.length;
 
   let content = null;
 
@@ -183,7 +182,7 @@ export default function MapTable() {
             </tr>
             <tr>
               <th>Map Name</th>
-              {isWindows && <th className="text-center">Run Directly</th>}
+              <th className="text-center">Run Directly</th>
               {state.mapSlots.map((slot) => (
                 <th key={slot.id} className="text-center">
                   {slot.name}
@@ -214,21 +213,17 @@ export default function MapTable() {
                         </Badge>
                       )}
                     </td>
-                    {isWindows && (
-                      <td className="text-center text-nowrap">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          className="d-inline-flex align-items-center gap-1"
-                          onClick={() =>
-                            void launchOnlineMap(asset.browser_download_url, prettyName)
-                          }
-                        >
-                          <IconPlay size={14} />
-                          <span>Run</span>
-                        </Button>
-                      </td>
-                    )}
+                    <td className="text-center text-nowrap">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="d-inline-flex align-items-center gap-1"
+                        onClick={() => void launchOnlineMap(asset.browser_download_url, prettyName)}
+                      >
+                        <IconPlay size={14} />
+                        <span>Run</span>
+                      </Button>
+                    </td>
                     {state.mapSlots.map((slot) => (
                       <td key={`${slot.id}-${asset.name}`} className="text-center text-nowrap">
                         <Button

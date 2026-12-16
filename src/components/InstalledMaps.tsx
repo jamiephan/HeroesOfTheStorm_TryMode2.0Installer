@@ -25,17 +25,15 @@ export default function InstalledMaps() {
             <td>{slot.name}</td>
             <td className="text-end text-nowrap">
               <div className="d-inline-flex flex-wrap justify-content-end gap-2">
-                {settings.platform === 'windows' && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="d-inline-flex align-items-center gap-1"
-                    onClick={() => void launchInstalledMap(slot.id)}
-                  >
-                    <IconPlay size={14} />
-                    <span>Run</span>
-                  </Button>
-                )}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="d-inline-flex align-items-center gap-1"
+                  onClick={() => void launchInstalledMap(slot.id)}
+                >
+                  <IconPlay size={14} />
+                  <span>Run</span>
+                </Button>
                 <Button
                   variant="outline-light"
                   size="sm"

@@ -64,16 +64,6 @@ jobs:
             platform_name: macos
             arch_name: amd64
             updater_key: darwin-x86_64
-          - runner: ubuntu-24.04
-            target: x86_64-unknown-linux-gnu
-            platform_name: linux
-            arch_name: amd64
-            updater_key: linux-x86_64
-          - runner: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
-            platform_name: linux
-            arch_name: arm64
-            updater_key: linux-aarch64
 
     runs-on: ${{ matrix.runner }}
     steps:
@@ -81,12 +71,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ needs.release-please.outputs.tag_name || github.event.inputs.release_tag || github.ref }}
-
-      - name: Install Linux Tauri dependencies
-        if: matrix.platform_name == 'linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils libxdo-dev
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -211,35 +195,6 @@ jobs:
             cp "${UPDATER_TAR}.sig" "${OUT_DIR}/${BASE_NAME}.app.tar.gz.sig"
           fi
 
-      - name: Build Tauri application (Linux)
-        if: matrix.platform_name == 'linux'
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          TAURI_UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
-        run: pnpm exec tauri build --target ${{ matrix.target }} --no-bundle
-
-      - name: Package Linux artifacts (tar.gz)
-        if: matrix.platform_name == 'linux'
-        shell: bash
-        run: |
-          set -euo pipefail
-          VERSION="${{ steps.meta.outputs.version }}"
-          ARCH="${{ matrix.arch_name }}"
-          TARGET="${{ matrix.target }}"
-          OUT_DIR="release-artifacts"
-          STAGE_DIR="TryMode2.0Installer_${VERSION}_linux_${ARCH}"
-          mkdir -p "$OUT_DIR" "$STAGE_DIR"
-
-          cp "src-tauri/target/${TARGET}/release/TryMode2.0Installer" "${STAGE_DIR}/TryMode2.0Installer"
-          chmod +x "${STAGE_DIR}/TryMode2.0Installer"
-          cp "src/assets/icon.png" "${STAGE_DIR}/icon.png"
-          cp "LICENSE" "${STAGE_DIR}/LICENSE"
-
-          printf '[Desktop Entry]\nName=Try Mode 2.0 Installer\nComment=An Installer for Heroes of the Storm - Try Mode 2.0\nExec=TryMode2.0Installer\nIcon=icon\nTerminal=false\nType=Application\nCategories=Utility;Game;\n' > "${STAGE_DIR}/TryMode2.0Installer.desktop"
-
-          tar -czf "${OUT_DIR}/${STAGE_DIR}.tar.gz" "${STAGE_DIR}"
-
       - name: Upload packaged build artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -296,8 +251,6 @@ jobs:
             ['windows-aarch64', (f) => f.includes('_windows_arm64_setup.exe') || f.includes('_windows_arm64.msi')],
             ['darwin-aarch64', (f) => f.includes('_macos_arm64.app.tar.gz')],
             ['darwin-x86_64', (f) => f.includes('_macos_amd64.app.tar.gz')],
-            ['linux-x86_64', (f) => f.includes('_linux_amd64.AppImage')],
-            ['linux-aarch64', (f) => f.includes('_linux_arm64.AppImage')],
           ];
 
           for (const [key, predicate] of mappings) {

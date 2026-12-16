@@ -48,8 +48,8 @@ export default function MapTableHelp() {
         ))}
       </ul>
       <p className="mb-0">
-        On Windows, you can also click &quot;Run&quot; to run a map directly without overriding the
-        local maps above. However there may be some issues such as talents not loading.
+        You can also click &quot;Run&quot; to run a map directly without overriding the local maps
+        above. However there may be some issues such as talents not loading.
       </p>
     </Alert>
   );

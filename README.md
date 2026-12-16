@@ -9,13 +9,13 @@ A fast, native cross-platform installer for [Heroes of the Storm - Try Mode 2.0]
 1.  Battle.net Agent HTTP REST API ([wowdev.wiki/Agent](https://wowdev.wiki/Agent)) with Win32 port mapping discovery (`Global\Battle.netHelperSvcPortObject`) & default port `1120`
 2.  Battle.net Agent `product.db` protobuf parser
 3.  Windows Uninstall Registry & `Battle.net.config` fallback
-4.  Standard OS install directory detection + cross-platform validation (Windows, macOS, Linux/Wine)
+4.  Standard OS install directory detection + cross-platform validation (Windows, macOS)
 
 - **Install `.stormmap` files** to override local single-player game modes (Try Mode, Beginner Tutorial, Map Mechanic Tutorial, Veteran Tutorial) from:
 - [Try Mode 2.0 Releases](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0/releases/latest)
 - [Storm Map Generator](https://stormmap.jamiephan.net/) integrated window with automatic download interception
 - Local `.stormmap` / `.sc2map` files via **native Drag & Drop** or **native Rust file picker**
-- **Run maps directly** without overriding local map files (Windows)
+- **Run maps directly** without overriding local map files (Windows, macOS)
 - **In-App Updates**: Built-in **Check for Updates** powered by Tauri v2 Updater and GitHub Releases
 
 ## Installation
@@ -26,7 +26,6 @@ Download the artifact for your platform from [GitHub Releases](https://github.co
 | -------- | ----------------- | --------------------------------------------------------------------------------- |
 | Windows  | `amd64` / `arm64` | `TryMode2.0Installer_<version>_windows_<arch>_setup.exe`, `.msi`, `_portable.zip` |
 | macOS    | `arm64` / `amd64` | `TryMode2.0Installer_<version>_macos_<arch>.dmg`, `.zip`                          |
-| Linux    | `amd64` / `arm64` | `TryMode2.0Installer_<version>_linux_<arch>.tar.gz`                               |
 
 ## Development
 

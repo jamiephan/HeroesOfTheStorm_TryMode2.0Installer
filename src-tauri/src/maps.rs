@@ -260,38 +260,50 @@ pub async fn install_online_map(
     ))
 }
 
+pub fn resolve_heroes_switcher_for_os(
+    heroes_path: &Path,
+    is_macos: bool,
+) -> Result<PathBuf, String> {
+    let (label, switcher) = if is_macos {
+        (
+            "HeroesSwitcher",
+            heroes_path
+                .join("Support")
+                .join("HeroesSwitcher.app")
+                .join("Contents")
+                .join("MacOS")
+                .join("HeroesSwitcher"),
+        )
+    } else {
+        (
+            "HeroesSwitcher_x64.exe",
+            heroes_path.join("Support64").join("HeroesSwitcher_x64.exe"),
+        )
+    };
+
+    if !switcher.is_file() {
+        return Err(format!("{label} was not found at {}.", switcher.display()));
+    }
+
+    Ok(switcher)
+}
+
 pub fn run_installed_map(heroes_path: &Path, slot_id: &str) -> Result<String, String> {
     let slot = find_map_slot(slot_id).ok_or_else(|| format!("Unknown map slot: {slot_id}"))?;
+    let switcher = resolve_heroes_switcher_for_os(heroes_path, cfg!(target_os = "macos"))?;
 
-    #[cfg(windows)]
-    {
-        let switcher = heroes_path.join("Support64").join("HeroesSwitcher_x64.exe");
-        if !switcher.is_file() {
-            return Err(format!(
-                "HeroesSwitcher_x64.exe was not found at {}.",
-                switcher.display()
-            ));
-        }
+    let relative_from_maps = slot
+        .relative_dir
+        .trim_start_matches("maps/")
+        .trim_start_matches('/');
+    let map_arg = format!("{relative_from_maps}/{}", slot.file_name);
 
-        let relative_from_maps = slot
-            .relative_dir
-            .trim_start_matches("maps/")
-            .trim_start_matches('/');
-        let map_arg = format!("{relative_from_maps}/{}", slot.file_name);
+    Command::new(&switcher)
+        .arg(&map_arg)
+        .spawn()
+        .map_err(|e| format!("Failed to launch Heroes of the Storm: {e}"))?;
 
-        Command::new(&switcher)
-            .arg(&map_arg)
-            .spawn()
-            .map_err(|e| format!("Failed to launch Heroes of the Storm: {e}"))?;
-
-        Ok(format!("{} has been launched.", slot.name))
-    }
-
-    #[cfg(not(windows))]
-    {
-        let _ = (heroes_path, slot);
-        Err("Running maps directly is currently only supported on Windows.".to_string())
-    }
+    Ok(format!("{} has been launched.", slot.name))
 }
 
 pub async fn run_online_map(
@@ -299,36 +311,21 @@ pub async fn run_online_map(
     download_url: &str,
     pretty_name: &str,
 ) -> Result<(String, PathBuf), String> {
-    #[cfg(windows)]
-    {
-        let switcher = heroes_path.join("Support64").join("HeroesSwitcher_x64.exe");
-        if !switcher.is_file() {
-            return Err(format!(
-                "HeroesSwitcher_x64.exe was not found at {}.",
-                switcher.display()
-            ));
-        }
+    let switcher = resolve_heroes_switcher_for_os(heroes_path, cfg!(target_os = "macos"))?;
 
-        let temp_file = std::env::temp_dir().join(format!(
-            "trymode2_{}.stormmap",
-            uuid::Uuid::new_v4().simple()
-        ));
-        download_map_to_path(download_url, &temp_file).await?;
+    let temp_file = std::env::temp_dir().join(format!(
+        "trymode2_{}.stormmap",
+        uuid::Uuid::new_v4().simple()
+    ));
+    download_map_to_path(download_url, &temp_file).await?;
 
-        let arg_path = temp_file.to_string_lossy().replace('\\', "/");
-        Command::new(&switcher)
-            .arg(&arg_path)
-            .spawn()
-            .map_err(|e| format!("Failed to launch Heroes of the Storm: {e}"))?;
+    let arg_path = temp_file.to_string_lossy().replace('\\', "/");
+    Command::new(&switcher)
+        .arg(&arg_path)
+        .spawn()
+        .map_err(|e| format!("Failed to launch Heroes of the Storm: {e}"))?;
 
-        Ok((format!("{pretty_name} has been launched."), temp_file))
-    }
-
-    #[cfg(not(windows))]
-    {
-        let _ = (heroes_path, download_url, pretty_name);
-        Err("Running maps directly is currently only supported on Windows.".to_string())
-    }
+    Ok((format!("{pretty_name} has been launched."), temp_file))
 }
 
 #[cfg(test)]
@@ -412,5 +409,35 @@ mod tests {
         assert!(scan_installed_maps(&heroes).is_empty());
 
         assert!(delete_installed_map(&heroes, "beginner").is_err());
+    }
+
+    #[test]
+    fn resolves_heroes_switcher_for_windows_and_macos() {
+        let tmp = TempDir::new().unwrap();
+        let heroes = tmp.path();
+
+        assert!(resolve_heroes_switcher_for_os(heroes, false).is_err());
+        assert!(resolve_heroes_switcher_for_os(heroes, true).is_err());
+
+        let win_switcher = heroes.join("Support64").join("HeroesSwitcher_x64.exe");
+        fs::create_dir_all(win_switcher.parent().unwrap()).unwrap();
+        fs::write(&win_switcher, b"exe").unwrap();
+        assert_eq!(
+            resolve_heroes_switcher_for_os(heroes, false).unwrap(),
+            win_switcher
+        );
+
+        let mac_switcher = heroes
+            .join("Support")
+            .join("HeroesSwitcher.app")
+            .join("Contents")
+            .join("MacOS")
+            .join("HeroesSwitcher");
+        fs::create_dir_all(mac_switcher.parent().unwrap()).unwrap();
+        fs::write(&mac_switcher, b"macho").unwrap();
+        assert_eq!(
+            resolve_heroes_switcher_for_os(heroes, true).unwrap(),
+            mac_switcher
+        );
     }
 }
