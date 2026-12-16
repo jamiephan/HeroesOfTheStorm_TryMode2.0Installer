@@ -1,6 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Try Mode 2.0 Installer",
+  "mainBinaryName": "TryMode2.0Installer",
   "version": "2.0.0",
   "identifier": "net.jamiephan.heroes.trymode2.installer",
   "build": {

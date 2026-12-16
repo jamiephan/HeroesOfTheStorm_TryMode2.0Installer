@@ -2,24 +2,91 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "type": "npm",
-      "label": "Start Webpack Dev",
-      "script": "start:renderer",
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
+      "label": "Tauri: Dev",
+      "type": "shell",
+      "command": "pnpm tauri dev",
       "isBackground": true,
-      "problemMatcher": {
-        "owner": "custom",
-        "pattern": {
-          "regexp": "____________"
-        },
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": "Compiling\\.\\.\\.$",
-          "endsPattern": "(Compiled successfully|Failed to compile)\\.$"
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Tauri: Build",
+      "type": "shell",
+      "command": "pnpm tauri build",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: Dev (Vite+)",
+      "type": "shell",
+      "command": "pnpm dev",
+      "isBackground": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": [
+        {
+          "pattern": [
+            {
+              "regexp": ".",
+              "file": 1,
+              "location": 2,
+              "message": 3
+            }
+          ],
+          "background": {
+            "activeOnStart": true,
+            "beginsPattern": "VITE\\+.*ready in",
+            "endsPattern": "Local:\\s+http://localhost:1420/"
+          }
         }
-      }
+      ]
+    },
+    {
+      "label": "Frontend: Check (Vite+)",
+      "type": "shell",
+      "command": "pnpm run check",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: Typecheck",
+      "type": "shell",
+      "command": "pnpm run typecheck",
+      "group": "test",
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "Frontend: Test",
+      "type": "shell",
+      "command": "pnpm test",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rust: Build Debug",
+      "type": "shell",
+      "command": "cargo build --manifest-path src-tauri/Cargo.toml --no-default-features",
+      "group": "build",
+      "problemMatcher": ["$rustc"]
+    },
+    {
+      "label": "Rust: Check (fmt + clippy + test)",
+      "type": "shell",
+      "command": "cargo fmt --manifest-path src-tauri/Cargo.toml -- --check && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml",
+      "group": "test",
+      "problemMatcher": ["$rustc"]
     }
   ]
 }

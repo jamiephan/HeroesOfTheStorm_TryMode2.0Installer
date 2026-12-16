@@ -18,7 +18,7 @@ export default defineConfig({
     sourcemap: Boolean(process.env.TAURI_ENV_DEBUG),
   },
   lint: {
-    ignorePatterns: ['dist/**', 'src-tauri/**', 'release/**', 'assets/**'],
+    ignorePatterns: ['dist/**', 'src-tauri/**', 'release/**'],
     options: {
       typeAware: true,
       typeCheck: true,
@@ -29,7 +29,6 @@ export default defineConfig({
       'dist/**',
       'src-tauri/**',
       'release/**',
-      'assets/**',
       '.vscode/**',
       'RELEASE_NOTES.md',
       'pnpm-lock.yaml',

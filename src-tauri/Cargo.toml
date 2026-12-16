@@ -1,5 +1,5 @@
 [package]
-name = "try-mode-2-installer"
+name = "TryMode20Installer"
 version = "2.0.0"
 description = "An Installer for Heroes of the Storm - Try Mode 2.0"
 authors = ["Jamie Phan <me@jamiephan.net>"]
@@ -13,7 +13,7 @@ name = "try_mode_2_installer_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [[bin]]
-name = "try-mode-2-installer"
+name = "TryMode20Installer"
 path = "src/main.rs"
 
 [build-dependencies]
