@@ -29,7 +29,7 @@ impl Default for AppSettings {
             app_name: "Try Mode 2.0 Installer".to_string(),
             heroes_path: None,
             heroes_path_source: None,
-            show_storm_map_generator: false,
+            show_storm_map_generator: true,
             show_more_settings: false,
             skip_heroes_path_check: false,
             show_storm_map_generator_description: true,
@@ -153,10 +153,17 @@ mod tests {
     }
 
     #[test]
+    fn defaults_show_storm_map_generator_and_description() {
+        let settings = AppSettings::default();
+        assert!(settings.show_storm_map_generator);
+        assert!(settings.show_storm_map_generator_description);
+    }
+
+    #[test]
     fn persists_and_reloads_settings_round_trip() {
         let tmp = TempDir::new().unwrap();
         let settings = AppSettings {
-            show_storm_map_generator: true,
+            show_storm_map_generator: false,
             map_filter_text: "Alterac".to_string(),
             active_storm_map_generator_windows: vec!["trymode".to_string()],
             ..Default::default()
@@ -165,7 +172,7 @@ mod tests {
         save_settings(tmp.path(), &settings).unwrap();
         let reloaded = load_settings(tmp.path());
 
-        assert!(reloaded.show_storm_map_generator);
+        assert!(!reloaded.show_storm_map_generator);
         assert_eq!(reloaded.map_filter_text, "Alterac");
         // Runtime window list must reset on reload
         assert!(reloaded.active_storm_map_generator_windows.is_empty());
