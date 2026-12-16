@@ -15,7 +15,7 @@ export default function NavBar() {
         </Navbar.Brand>
         <Navbar.Collapse id="navbarScroll" data-tauri-drag-region>
           <Nav className="me-auto">
-            <NavDropdown title="Links" id="navbarScrollingDropdown" menuVariant="dark">
+            <NavDropdown title="Links" id="navbarScrollingDropdown">
               <NavDropdown.Item
                 onClick={() =>
                   void openExternalUrl(
@@ -49,15 +49,18 @@ export default function NavBar() {
           <div className="d-flex align-items-center gap-2">
             <Button
               variant="outline-light"
-              size="sm"
-              className="d-inline-flex align-items-center gap-1"
-              onClick={openSettingsModal}
+              aria-label="Settings"
+              title="Settings"
+              className="d-inline-flex align-items-center justify-content-center btn-navbar-icon"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                openSettingsModal();
+              }}
             >
-              <IconSettings size={14} />
-              <span>Settings</span>
+              <IconSettings size={20} />
             </Button>
 
-            <CloseAppButton size="sm" />
+            <CloseAppButton className="btn-navbar-icon" />
           </div>
         </Navbar.Collapse>
       </Container>

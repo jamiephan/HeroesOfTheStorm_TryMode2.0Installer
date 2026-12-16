@@ -1,7 +1,7 @@
-import { Badge, Button, Modal } from 'react-bootstrap';
+import { Button, Modal } from 'react-bootstrap';
 import { useGlobalContext } from '../context/GlobalContext';
 import Config from './Config';
-import { IconClose, IconRefresh, IconSettings } from './shared/Icons';
+import { IconRefresh, IconSettings } from './shared/Icons';
 
 export default function SettingsModal() {
   const { state, closeSettingsModal, checkForUpdates } = useGlobalContext();
@@ -12,7 +12,13 @@ export default function SettingsModal() {
   };
 
   return (
-    <Modal show={state.settingsModalOpen} onHide={closeSettingsModal} centered scrollable>
+    <Modal
+      show={state.settingsModalOpen}
+      onHide={closeSettingsModal}
+      restoreFocus={false}
+      centered
+      scrollable
+    >
       <Modal.Header closeButton>
         <Modal.Title className="d-inline-flex align-items-center gap-2">
           <IconSettings size={20} />
@@ -21,38 +27,19 @@ export default function SettingsModal() {
       </Modal.Header>
       <Modal.Body>
         <Config />
-
-        <section className="settings-section" aria-labelledby="settings-about-heading">
-          <h6 id="settings-about-heading" className="settings-section-title">
-            About
-          </h6>
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div className="d-flex flex-wrap align-items-center gap-2">
-              <span className="fw-medium">
-                {state.settings?.appName ?? 'Try Mode 2.0 Installer'}
-              </span>
-              {state.appVersion && <Badge bg="secondary">v{state.appVersion}</Badge>}
-            </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="d-inline-flex align-items-center gap-1"
-              onClick={handleCheckForUpdates}
-            >
-              <IconRefresh size={14} />
-              <span>Check for Updates</span>
-            </Button>
-          </div>
-        </section>
       </Modal.Body>
-      <Modal.Footer>
+      <Modal.Footer className="d-flex align-items-center justify-content-between py-2">
+        <span className="small text-body-secondary">
+          {state.appVersion ? `v${state.appVersion}` : ''}
+        </span>
         <Button
           variant="outline-light"
+          size="sm"
           className="d-inline-flex align-items-center gap-1"
-          onClick={closeSettingsModal}
+          onClick={handleCheckForUpdates}
         >
-          <IconClose />
-          <span>Close</span>
+          <IconRefresh size={14} />
+          <span>Check for Updates</span>
         </Button>
       </Modal.Footer>
     </Modal>

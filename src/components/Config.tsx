@@ -1,7 +1,6 @@
-import { Badge, Button, Form } from 'react-bootstrap';
+import { Button, Form } from 'react-bootstrap';
 import { useGlobalContext } from '../context/GlobalContext';
 import type { BooleanSettingKey } from '../types';
-import { formatDetectionSource } from '../utils/maps';
 import { IconFolderOpen, IconLaunch, IconRefresh } from './shared/Icons';
 import OpenFolderButton from './shared/OpenFolderButton';
 
@@ -42,7 +41,6 @@ const PREFERENCE_ITEMS: PreferenceItem[] = [
 export default function Config() {
   const { state, updateSettings, pickHeroesFolder, redetectHeroesPath } = useGlobalContext();
   const settings = state.settings;
-  const detectionSource = formatDetectionSource(settings?.heroesPathSource ?? null);
 
   return (
     <>
@@ -51,9 +49,8 @@ export default function Config() {
           Heroes of the Storm
         </h6>
 
-        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <div className="mb-2">
           <span className="fw-medium">Installation Folder</span>
-          {detectionSource && <Badge bg="info">{detectionSource}</Badge>}
         </div>
 
         <div
@@ -66,7 +63,7 @@ export default function Config() {
 
         <div className="d-flex flex-wrap gap-2">
           <Button
-            variant="primary"
+            variant="light"
             size="sm"
             className="d-inline-flex align-items-center gap-1"
             onClick={() => void pickHeroesFolder()}

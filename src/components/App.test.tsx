@@ -238,21 +238,30 @@ describe('App UI integration', () => {
     expect(invokeMock).toHaveBeenCalledWith('install_app_update');
   });
 
-  it('opens simplified Settings modal with folder actions, all preference switches, and About section', async () => {
+  it('opens simplified Settings modal with folder actions, all preference switches, and streamlined version footer', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     await screen.findByText('Alterac Pass');
 
-    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    const settingsBtn = screen.getByRole('button', { name: 'Settings' });
+    expect(settingsBtn).toHaveTextContent('');
+
+    await user.click(settingsBtn);
     expect(await screen.findByText('D:\\Games\\Heroes of the Storm')).toBeInTheDocument();
-    expect(screen.getByText('Battle.net product.db')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'About' })).toBeInTheDocument();
+    expect(screen.queryByText('Battle.net product.db')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'About' })).not.toBeInTheDocument();
     expect(screen.getByText('v2.0.0')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open Folder' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'More Options' })).not.toBeInTheDocument();
     expect(screen.queryByText('showStormMapGenerator')).not.toBeInTheDocument();
     expect(screen.queryByText('skipHeroesPathCheck')).not.toBeInTheDocument();
+
+    const dialog = screen.getByRole('dialog');
+    const closeButtons = dialog.querySelectorAll('button');
+    const footerCloseBtn = Array.from(closeButtons).find((b) => b.textContent?.trim() === 'Close');
+    expect(footerCloseBtn).toBeUndefined();
+    expect(dialog.querySelector('.modal-header .btn-close')).not.toBeNull();
 
     const generatorSwitch = screen.getByRole('switch', { name: 'Storm Map Generator' });
     expect(generatorSwitch).toBeChecked();

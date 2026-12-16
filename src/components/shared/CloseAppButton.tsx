@@ -25,7 +25,7 @@ export default function CloseAppButton({
         void closeApp();
       }}
     >
-      <IconClose size={size === 'sm' ? 14 : 16} />
+      <IconClose size={size === 'sm' ? 14 : 20} />
       {children}
     </Button>
   );

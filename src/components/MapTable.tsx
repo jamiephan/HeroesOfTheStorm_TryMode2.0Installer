@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, Button, Dropdown, DropdownButton, Form, Spinner, Table } from 'react-bootstrap';
+import { Badge, Button, Dropdown, Form, Spinner, Table } from 'react-bootstrap';
 import { tauriApi } from '../api/tauri';
 import { useGlobalContext } from '../context/GlobalContext';
 import type { MapSlot, TryModeRelease } from '../types';
@@ -90,16 +90,16 @@ export default function MapTable() {
 
   let content = null;
 
-  if (isLoading) {
+  if (isLoading && !release) {
     content = (
-      <div className="d-flex align-items-center gap-2 py-3">
+      <div className="map-table-container d-flex align-items-center gap-2 py-3">
         <Spinner animation="border" size="sm" role="status" />
         <span>Loading Try Mode 2.0 map list...</span>
       </div>
     );
   } else if (errorMsg || !release) {
     content = (
-      <div className="py-3">
+      <div className="map-table-container py-3">
         <p className="text-danger mb-2">{errorMsg ?? 'Error loading map list.'}</p>
         <Button
           variant="secondary"
@@ -141,32 +141,37 @@ export default function MapTable() {
                       onChange={(e) => handleFilterChange(e.target.value)}
                     />
                   </div>
-                  <DropdownButton
-                    variant="secondary"
-                    size="sm"
-                    menuVariant="dark"
-                    title={
-                      <span className="d-inline-flex align-items-center gap-1">
-                        <IconFileUp size={14} />
-                        <span>Install Local Map File</span>
-                      </span>
-                    }
-                    id="install-local-map-dropdown"
-                  >
-                    {state.mapSlots.map((slot) => (
-                      <Dropdown.Item key={slot.id} onClick={() => handlePickLocalFile(slot)}>
-                        {slot.name}
-                      </Dropdown.Item>
-                    ))}
-                  </DropdownButton>
+                  <Dropdown>
+                    <Dropdown.Toggle
+                      variant="secondary"
+                      size="sm"
+                      id="install-local-map-dropdown"
+                      className="d-inline-flex align-items-center gap-1"
+                    >
+                      <IconFileUp size={14} />
+                      <span>Install Local Map File</span>
+                    </Dropdown.Toggle>
+                    <Dropdown.Menu popperConfig={{ strategy: 'fixed' }}>
+                      {state.mapSlots.map((slot) => (
+                        <Dropdown.Item key={slot.id} onClick={() => handlePickLocalFile(slot)}>
+                          {slot.name}
+                        </Dropdown.Item>
+                      ))}
+                    </Dropdown.Menu>
+                  </Dropdown>
                   <Button
                     variant="outline-light"
                     size="sm"
+                    disabled={isLoading}
                     className="d-inline-flex align-items-center gap-1"
                     onClick={() => void loadRelease()}
                   >
-                    <IconRefresh size={14} />
-                    <span>Refresh</span>
+                    {isLoading ? (
+                      <Spinner animation="border" size="sm" role="status" />
+                    ) : (
+                      <IconRefresh size={14} />
+                    )}
+                    <span>{isLoading ? 'Refreshing...' : 'Refresh'}</span>
                   </Button>
                   <div className="ms-auto small text-body-secondary fw-normal">
                     Latest Release:{' '}
