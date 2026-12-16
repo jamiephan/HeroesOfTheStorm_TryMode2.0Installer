@@ -28,7 +28,7 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
-    "build": "vp build",
+    "build": "tsc && vp build",
     "preview": "vp preview",
     "check": "vp check",
     "lint": "vp lint",
@@ -36,7 +36,10 @@
     "test": "vp test run",
     "test:watch": "vp test",
     "typecheck": "tsc --noEmit",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
+    "tauri:info": "tauri info"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
