@@ -1,0 +1,314 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import App from '../App';
+import type { AppSettings, MapSlot, TryModeRelease, UpdateCheckResult } from '../types';
+
+const invokeMock = vi.fn();
+const listenMock = vi.fn();
+
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: (...args: unknown[]) => invokeMock(...args),
+}));
+
+vi.mock('@tauri-apps/api/event', () => ({
+  listen: (...args: unknown[]) => listenMock(...args),
+}));
+
+vi.mock('@tauri-apps/api/webview', () => ({
+  getCurrentWebview: () => ({
+    onDragDropEvent: () => Promise.resolve(() => {}),
+  }),
+}));
+
+const baseMapSlots: MapSlot[] = [
+  {
+    id: 'trymode',
+    name: 'Try Mode',
+    relativeDir: 'maps/heroes/singleplayermaps',
+    fileName: '(10)trymemode.stormmap',
+    description: { text: 'Try Mode description', inGamePath: null },
+  },
+  {
+    id: 'beginner',
+    name: 'Tutorial: Beginner',
+    relativeDir: 'maps/heroes/singleplayermaps/startingexperience',
+    fileName: 'tutorial01.stormmap',
+    description: {
+      text: 'Beginner Tutorial.',
+      inGamePath: ['Settings', 'Tutorials', 'Tutorial'],
+    },
+  },
+];
+
+const baseRelease: TryModeRelease = {
+  name: 'Release 2026',
+  tag_name: 'v2026',
+  published_at: '2026-12-15T00:00:00Z',
+  html_url: 'https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0/releases/latest',
+  assets: [
+    {
+      name: 'Alterac.Pass.stormmap',
+      browser_download_url: 'https://example.com/Alterac.Pass.stormmap',
+    },
+    {
+      name: 'Cursed.Hollow.AI.stormmap',
+      browser_download_url: 'https://example.com/Cursed.Hollow.AI.stormmap',
+    },
+  ],
+};
+
+function createSettings(overrides: Partial<AppSettings> = {}): AppSettings {
+  return {
+    appName: 'Try Mode 2.0 Installer',
+    heroesPath: 'D:\\Games\\Heroes of the Storm',
+    heroesPathSource: 'productDb',
+    showStormMapGenerator: true,
+    showMoreSettings: false,
+    skipHeroesPathCheck: false,
+    showStormMapGeneratorDescription: true,
+    showMapInstallDescription: true,
+    showConfirmDeletedMap: true,
+    installedMaps: ['trymode'],
+    activeStormMapGeneratorWindows: [],
+    platform: 'windows',
+    mapFilterText: '',
+    ...overrides,
+  };
+}
+
+describe('App UI integration', () => {
+  let currentSettings: AppSettings;
+  let updateCheckResponse: UpdateCheckResult;
+
+  beforeEach(() => {
+    invokeMock.mockReset();
+    listenMock.mockReset();
+    listenMock.mockResolvedValue(() => {});
+
+    currentSettings = createSettings();
+    updateCheckResponse = {
+      currentVersion: '2.0.0',
+      latestVersion: '2.1.0',
+      updateAvailable: true,
+      canAutoInstall: false,
+      releaseNotes: 'Added arm64 builds',
+      releaseUrl:
+        'https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/releases/latest',
+      publishedAt: '2026-12-16T00:00:00Z',
+    };
+
+    invokeMock.mockImplementation((cmd: string, args?: Record<string, unknown>) => {
+      switch (cmd) {
+        case 'get_app_version':
+          return Promise.resolve('2.0.0');
+        case 'get_map_slots':
+          return Promise.resolve(baseMapSlots);
+        case 'get_settings':
+          return Promise.resolve(currentSettings);
+        case 'get_trymode_release':
+          return Promise.resolve(baseRelease);
+        case 'update_settings': {
+          const patch = (args?.patch ?? {}) as Partial<AppSettings>;
+          currentSettings = { ...currentSettings, ...patch };
+          return Promise.resolve(currentSettings);
+        }
+        case 'pick_heroes_folder':
+          return Promise.resolve(currentSettings);
+        case 'redetect_heroes_path':
+          return Promise.resolve({
+            settings: currentSettings,
+            detection: {
+              path: currentSettings.heroesPath,
+              source: 'productDb',
+              details: 'Detected via Battle.net Agent product.db',
+            },
+          });
+        case 'delete_map':
+          currentSettings = { ...currentSettings, installedMaps: [] };
+          return Promise.resolve({
+            settings: currentSettings,
+            message: 'Try Mode has been successfully deleted.',
+          });
+        case 'install_map_online':
+          return Promise.resolve({
+            settings: currentSettings,
+            message: 'Map installed successfully.',
+          });
+        case 'open_storm_map_generator': {
+          const slotId = typeof args?.slotId === 'string' ? args.slotId : '';
+          if (slotId && !currentSettings.activeStormMapGeneratorWindows.includes(slotId)) {
+            currentSettings = {
+              ...currentSettings,
+              activeStormMapGeneratorWindows: [
+                ...currentSettings.activeStormMapGeneratorWindows,
+                slotId,
+              ],
+            };
+          }
+          return Promise.resolve(currentSettings);
+        }
+        case 'close_storm_map_generator': {
+          const slotId = typeof args?.slotId === 'string' ? args.slotId : '';
+          currentSettings = {
+            ...currentSettings,
+            activeStormMapGeneratorWindows: currentSettings.activeStormMapGeneratorWindows.filter(
+              (id) => id !== slotId,
+            ),
+          };
+          return Promise.resolve(currentSettings);
+        }
+        case 'check_app_update':
+          return Promise.resolve(updateCheckResponse);
+        default:
+          return Promise.resolve(undefined);
+      }
+    });
+  });
+
+  it('renders navbar, installed maps, storm map generator, and map table without inline configuration', async () => {
+    render(<App />);
+
+    expect(await screen.findByText('Alterac Pass')).toBeInTheDocument();
+    expect(screen.queryByText('v2.0.0')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Check for Updates' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open Heroes Folder' })).not.toBeInTheDocument();
+    expect(screen.queryByText('D:\\Games\\Heroes of the Storm')).not.toBeInTheDocument();
+    expect(screen.getByText(/Cursed Hollow/)).toBeInTheDocument();
+    expect(screen.getByText('Installed Maps')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Storm Map Generator' })).toBeInTheDocument();
+  });
+
+  it('shows setup prompt with Settings and folder actions when heroesPath is missing', async () => {
+    currentSettings = createSettings({ heroesPath: null, heroesPathSource: null });
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(await screen.findByText('Heroes of the Storm Not Found')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open Settings' }));
+    expect(await screen.findByText('heroesPath')).toBeInTheDocument();
+  });
+
+  it('launches and closes Storm Map Generator windows', async () => {
+    currentSettings = createSettings({
+      installedMaps: [],
+      activeStormMapGeneratorWindows: ['beginner'],
+    });
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText('Alterac Pass');
+
+    await user.click(screen.getByRole('button', { name: 'Launch' }));
+    expect(invokeMock).toHaveBeenCalledWith('open_storm_map_generator', { slotId: 'trymode' });
+
+    const forceCloseButtons = await screen.findAllByRole('button', { name: 'Force Close' });
+    expect(forceCloseButtons).toHaveLength(2);
+
+    await user.click(forceCloseButtons[1]);
+    expect(invokeMock).toHaveBeenCalledWith('close_storm_map_generator', { slotId: 'beginner' });
+    expect(await screen.findByRole('button', { name: 'Launch' })).toBeInTheDocument();
+  });
+
+  it('supports signed in-app auto-update download and up-to-date status', async () => {
+    updateCheckResponse = {
+      currentVersion: '2.0.0',
+      latestVersion: '2.2.0',
+      updateAvailable: true,
+      canAutoInstall: true,
+      releaseNotes: 'Signed release notes',
+      releaseUrl:
+        'https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/releases/latest',
+      publishedAt: '2026-12-16T00:00:00Z',
+    };
+
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText('Alterac Pass');
+
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await user.click(await screen.findByRole('button', { name: 'Check for Updates' }));
+    const installBtn = await screen.findByRole('button', { name: 'Download & Install' });
+    await user.click(installBtn);
+
+    expect(invokeMock).toHaveBeenCalledWith('install_app_update');
+  });
+
+  it('opens Settings modal with About version badge, switch toggles, Open Heroes Folder, More Options, folder picker, and auto-detect commands', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText('Alterac Pass');
+
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(await screen.findByText('D:\\Games\\Heroes of the Storm')).toBeInTheDocument();
+    expect(screen.getByText('Battle.net product.db')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'About' })).toBeInTheDocument();
+    expect(screen.getByText('v2.0.0')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open Heroes Folder' })).toBeInTheDocument();
+
+    const generatorSwitch = screen.getByRole('switch', { name: 'Toggle showStormMapGenerator' });
+    expect(generatorSwitch).toBeChecked();
+    await user.click(generatorSwitch);
+    expect(invokeMock).toHaveBeenCalledWith('update_settings', {
+      patch: { showStormMapGenerator: false },
+    });
+    expect(generatorSwitch).not.toBeChecked();
+
+    await user.click(screen.getByRole('button', { name: 'Open Heroes Folder' }));
+    expect(invokeMock).toHaveBeenCalledWith('open_folder', {
+      path: 'D:\\Games\\Heroes of the Storm',
+    });
+
+    await user.click(screen.getByRole('button', { name: 'More Options' }));
+    expect(await screen.findByText('skipHeroesPathCheck')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Modify' }));
+    expect(invokeMock).toHaveBeenCalledWith('pick_heroes_folder');
+
+    await user.click(screen.getByRole('button', { name: 'Auto-Detect' }));
+    expect(invokeMock).toHaveBeenCalledWith('redetect_heroes_path');
+    expect(await screen.findByText('Heroes of the Storm Detected')).toBeInTheDocument();
+  });
+
+  it('filters map rows live and confirms before deleting installed maps', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText('Alterac Pass');
+
+    const filterInput = screen.getByLabelText('Filter maps');
+    await user.type(filterInput, 'Cursed');
+
+    expect(screen.queryByText('Alterac Pass')).not.toBeInTheDocument();
+    expect(screen.getByText(/Cursed Hollow/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText('Confirm delete custom Try Mode?')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+    await waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith('delete_map', { slotId: 'trymode' });
+    });
+  });
+
+  it('checks for updates from Settings without rendering a nested alert inside the update dialog', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText('Alterac Pass');
+
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await user.click(await screen.findByRole('button', { name: 'Check for Updates' }));
+
+    expect(invokeMock).toHaveBeenCalledWith('check_app_update');
+    expect(await screen.findByText('v2.1.0')).toBeInTheDocument();
+    expect(screen.getByText('Added arm64 builds')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open GitHub Release' })).toBeInTheDocument();
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.querySelector('[role="alert"]')).toBeNull();
+  });
+});

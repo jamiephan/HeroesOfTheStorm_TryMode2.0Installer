@@ -1,0 +1,42 @@
+[package]
+name = "try-mode-2-installer"
+version = "2.0.0"
+description = "An Installer for Heroes of the Storm - Try Mode 2.0"
+authors = ["Jamie Phan <me@jamiephan.net>"]
+license = "MIT"
+repository = "https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer"
+edition = "2021"
+rust-version = "1.94"
+
+[lib]
+name = "try_mode_2_installer_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "try-mode-2-installer"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-process = "2"
+tauri-plugin-updater = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+tokio = { version = "1", features = ["fs", "io-util", "net", "time", "sync", "macros", "rt-multi-thread"] }
+dirs = "6"
+semver = "1"
+thiserror = "2"
+uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Memory"] }
+
+[dev-dependencies]
+tempfile = "3"

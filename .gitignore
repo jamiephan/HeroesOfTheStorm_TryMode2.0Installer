@@ -1,29 +1,36 @@
+# Dependencies
+node_modules/
+
+# Frontend build & test outputs
+dist/
+dist-ssr/
+coverage/
+*.local
+
+# Rust / Tauri build artifacts
+/src-tauri/target/
+/src-tauri/gen/schemas/
+
 # Logs
-logs
+logs/
 *.log
+npm-debug.log*
+pnpm-debug.log*
 
-# Runtime data
-pids
-*.pid
-*.seed
-
-# Coverage directory used by tools like istanbul
-coverage
-.eslintcache
-
-# Dependency directory
-# https://www.npmjs.org/doc/misc/npm-faq.html#should-i-check-my-node_modules-folder-into-git
-node_modules
-
-# OSX
+# Editor & OS files
 .DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
 
-release/app/dist
-release/build
-.erb/dll
-
-.idea
-npm-debug.log.*
-*.css.d.ts
-*.sass.d.ts
-*.scss.d.ts
+# Local signing keys / env secrets
+*.key
+.env
+.env.*
+!.env.example
