@@ -47,12 +47,32 @@ jobs:
         run: pnpm run build
 
   rust:
-    name: Rust (${{ matrix.os }})
+    name: Rust (${{ matrix.platform_name }}/${{ matrix.arch_name }})
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+        include:
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            platform_name: windows
+            arch_name: amd64
+            cross: false
+          - runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            platform_name: windows
+            arch_name: arm64
+            cross: false
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+            platform_name: macos
+            arch_name: arm64
+            cross: false
+          - runner: macos-latest
+            target: x86_64-apple-darwin
+            platform_name: macos
+            arch_name: amd64
+            cross: true
+    runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -60,12 +80,14 @@ jobs:
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
+          targets: ${{ matrix.target }}
           components: rustfmt, clippy
 
       - name: Cache Cargo artifacts
         uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
+          key: ${{ matrix.target }}
 
       - name: Create placeholder dist directory for tauri context macro
         shell: bash
@@ -75,7 +97,12 @@ jobs:
         run: cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
 
       - name: Run Clippy
-        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --target ${{ matrix.target }} --all-targets -- -D warnings
 
       - name: Run Rust unit tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml
+        if: ${{ !matrix.cross }}
+        run: cargo test --manifest-path src-tauri/Cargo.toml --target ${{ matrix.target }}
+
+      - name: Compile Rust unit tests (cross-target)
+        if: ${{ matrix.cross }}
+        run: cargo test --manifest-path src-tauri/Cargo.toml --target ${{ matrix.target }} --no-run
