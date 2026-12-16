@@ -22,10 +22,10 @@ export default function Main() {
   );
 
   return (
-    <div style={{ paddingTop: '80px', paddingBottom: '40px' }} className="mainBody">
+    <div className="main-body">
       <DragAndDropOverlay enabled={dragEnabled}>
         {settings && !settings.heroesPath && (
-          <Alert variant="warning">
+          <Alert variant="warning" className="mb-0">
             <Alert.Heading>Heroes of the Storm Not Found</Alert.Heading>
             <p>
               Please configure your Heroes of the Storm installation folder in Settings before
@@ -34,58 +34,53 @@ export default function Main() {
             <div className="d-flex flex-wrap gap-2">
               <Button
                 variant="primary"
+                size="sm"
                 className="d-inline-flex align-items-center gap-1"
                 onClick={openSettingsModal}
               >
-                <IconSettings />
+                <IconSettings size={14} />
                 <span>Open Settings</span>
               </Button>
               <Button
                 variant="secondary"
+                size="sm"
                 className="d-inline-flex align-items-center gap-1"
                 onClick={() => void pickHeroesFolder()}
               >
-                <IconFolderOpen />
+                <IconFolderOpen size={14} />
                 <span>Select Folder</span>
               </Button>
               <Button
                 variant="outline-light"
+                size="sm"
                 className="d-inline-flex align-items-center gap-1"
                 onClick={() => void redetectHeroesPath()}
               >
-                <IconRefresh />
+                <IconRefresh size={14} />
                 <span>Auto-Detect</span>
               </Button>
             </div>
           </Alert>
         )}
         {settings?.heroesPath && (
-          <>
+          <div className="d-flex flex-column gap-4">
             {settings.installedMaps.length > 0 && (
-              <>
-                <h3>Installed Maps</h3>
+              <section>
+                <h2 className="h4 mb-3">Installed Maps</h2>
                 <InstalledMaps />
-              </>
+              </section>
             )}
             {settings.showStormMapGenerator && (
-              <>
-                <h3 className={settings.installedMaps.length > 0 ? 'mt-4' : undefined}>
-                  Storm Map Generator
-                </h3>
+              <section>
+                <h2 className="h4 mb-3">Storm Map Generator</h2>
                 <StormMapGenerator />
-              </>
+              </section>
             )}
-            <h3
-              className={
-                settings.installedMaps.length > 0 || settings.showStormMapGenerator
-                  ? 'mt-4'
-                  : undefined
-              }
-            >
-              Download / Install
-            </h3>
-            <MapTable />
-          </>
+            <section>
+              <h2 className="h4 mb-3">Download / Install</h2>
+              <MapTable />
+            </section>
+          </div>
         )}
         <SettingsModal />
         <UpdateModal />

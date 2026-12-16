@@ -69,17 +69,7 @@ export default function UpdateModal() {
                   </span>
                 </p>
                 {updateResult.releaseNotes && (
-                  <div
-                    className="p-2 mb-0 border rounded"
-                    style={{
-                      maxHeight: '220px',
-                      overflowY: 'auto',
-                      whiteSpace: 'pre-wrap',
-                      fontSize: '0.9rem',
-                    }}
-                  >
-                    {updateResult.releaseNotes}
-                  </div>
+                  <div className="release-notes-box">{updateResult.releaseNotes}</div>
                 )}
               </>
             ) : (

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Dropdown, DropdownButton, Form, Spinner, Table } from 'react-bootstrap';
+import { Badge, Button, Dropdown, DropdownButton, Form, Spinner, Table } from 'react-bootstrap';
 import { tauriApi } from '../api/tauri';
 import { useGlobalContext } from '../context/GlobalContext';
 import type { MapSlot, TryModeRelease } from '../types';
@@ -100,9 +100,15 @@ export default function MapTable() {
   } else if (errorMsg || !release) {
     content = (
       <div className="py-3">
-        <p className="text-danger">{errorMsg ?? 'Error loading map list.'}</p>
-        <Button variant="secondary" onClick={() => void loadRelease()}>
-          Retry
+        <p className="text-danger mb-2">{errorMsg ?? 'Error loading map list.'}</p>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="d-inline-flex align-items-center gap-1"
+          onClick={() => void loadRelease()}
+        >
+          <IconRefresh size={14} />
+          <span>Retry</span>
         </Button>
       </div>
     );
@@ -111,16 +117,24 @@ export default function MapTable() {
     const relativeTime = formatRelativeTime(release.published_at);
 
     content = (
-      <div style={{ minHeight: '500px' }}>
-        <Table bordered>
+      <div className="map-table-container">
+        <Table bordered hover responsive className="align-middle mb-0">
           <thead>
             <tr>
               <th colSpan={totalColumns}>
-                <div className="d-flex align-items-center flex-wrap gap-3">
+                <div className="d-flex align-items-center flex-wrap gap-2">
                   <div className="d-flex align-items-center gap-2">
-                    <span>Filter:</span>
+                    <Form.Label
+                      htmlFor="map-filter-input"
+                      className="mb-0 fw-normal text-nowrap small"
+                    >
+                      Filter:
+                    </Form.Label>
                     <Form.Control
+                      id="map-filter-input"
                       type="text"
+                      size="sm"
+                      className="map-table-filter"
                       placeholder="Alterac Pass"
                       aria-label="Filter maps"
                       value={filterText}
@@ -128,10 +142,12 @@ export default function MapTable() {
                     />
                   </div>
                   <DropdownButton
-                    variant="outline-secondary"
+                    variant="secondary"
+                    size="sm"
+                    menuVariant="dark"
                     title={
                       <span className="d-inline-flex align-items-center gap-1">
-                        <IconFileUp />
+                        <IconFileUp size={14} />
                         <span>Install Local Map File</span>
                       </span>
                     }
@@ -152,73 +168,82 @@ export default function MapTable() {
                     <IconRefresh size={14} />
                     <span>Refresh</span>
                   </Button>
-                  <div className="ms-auto">
-                    <code>
-                      Latest Release:{' '}
-                      <ExternalLink href={release.html_url}>{releaseTitle}</ExternalLink>
-                      {relativeTime ? ` (${relativeTime})` : ''}
-                    </code>
+                  <div className="ms-auto small text-body-secondary fw-normal">
+                    Latest Release:{' '}
+                    <ExternalLink href={release.html_url}>{releaseTitle}</ExternalLink>
+                    {relativeTime ? ` (${relativeTime})` : ''}
                   </div>
                 </div>
               </th>
             </tr>
             <tr>
               <th>Map Name</th>
-              {isWindows && <th style={{ textAlign: 'center' }}>Run Directly</th>}
+              {isWindows && <th className="text-center">Run Directly</th>}
               {state.mapSlots.map((slot) => (
-                <th key={slot.id} style={{ textAlign: 'center' }}>
+                <th key={slot.id} className="text-center">
                   {slot.name}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {filteredAssets.map((asset) => {
-              const displayName = formatMapDisplayName(asset.name);
-              const ai = isAiMapAsset(asset.name);
-              const prettyName = formatMapPrettyName(asset.name);
+            {filteredAssets.length === 0 ? (
+              <tr>
+                <td colSpan={totalColumns} className="text-center text-body-secondary py-4">
+                  No maps match &quot;{filterText}&quot;.
+                </td>
+              </tr>
+            ) : (
+              filteredAssets.map((asset) => {
+                const displayName = formatMapDisplayName(asset.name);
+                const ai = isAiMapAsset(asset.name);
+                const prettyName = formatMapPrettyName(asset.name);
 
-              return (
-                <tr key={asset.name}>
-                  <td>
-                    {displayName}
-                    {ai && (
-                      <>
-                        {' '}
-                        <b>(AI)</b>
-                      </>
+                return (
+                  <tr key={asset.name}>
+                    <td>
+                      <span>{displayName}</span>
+                      {ai && (
+                        <Badge bg="secondary" className="ms-2">
+                          AI
+                        </Badge>
+                      )}
+                    </td>
+                    {isWindows && (
+                      <td className="text-center text-nowrap">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="d-inline-flex align-items-center gap-1"
+                          onClick={() =>
+                            void launchOnlineMap(asset.browser_download_url, prettyName)
+                          }
+                        >
+                          <IconPlay size={14} />
+                          <span>Run</span>
+                        </Button>
+                      </td>
                     )}
-                  </td>
-                  {isWindows && (
-                    <td style={{ textAlign: 'center' }}>
-                      <Button
-                        variant="secondary"
-                        className="d-inline-flex align-items-center gap-1"
-                        onClick={() => void launchOnlineMap(asset.browser_download_url, prettyName)}
-                      >
-                        <IconPlay />
-                        <span>Run</span>
-                      </Button>
-                    </td>
-                  )}
-                  {state.mapSlots.map((slot) => (
-                    <td key={`${slot.id}-${asset.name}`} style={{ textAlign: 'center' }}>
-                      <Button
-                        variant="primary"
-                        className="d-inline-flex align-items-center gap-1"
-                        disabled={state.installingMap !== null}
-                        onClick={() =>
-                          handleInstallOnline(slot, asset.browser_download_url, asset.name)
-                        }
-                      >
-                        <IconDownload />
-                        <span>Install</span>
-                      </Button>
-                    </td>
-                  ))}
-                </tr>
-              );
-            })}
+                    {state.mapSlots.map((slot) => (
+                      <td key={`${slot.id}-${asset.name}`} className="text-center text-nowrap">
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          className="d-inline-flex align-items-center gap-1"
+                          disabled={state.installingMap !== null}
+                          onClick={() =>
+                            handleInstallOnline(slot, asset.browser_download_url, asset.name)
+                          }
+                        >
+                          <IconDownload size={14} />
+                          <span>Install</span>
+                        </Button>
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </Table>
       </div>

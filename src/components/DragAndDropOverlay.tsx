@@ -1,5 +1,6 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Badge } from 'react-bootstrap';
 import { useGlobalContext } from '../context/GlobalContext';
 import type { MapSlot } from '../types';
 import { extractFileName, isSupportedMapFile } from '../utils/maps';
@@ -123,8 +124,8 @@ export default function DragAndDropOverlay({ enabled, children }: DragAndDropOve
         className={`overlay ${isDragActive ? 'overlay-visible' : ''}`}
         aria-hidden={!isDragActive}
       >
-        <div className="overlay-content center">
-          <h1>Drop and install your custom map below:</h1>
+        <div className="overlay-content">
+          <h2 className="h3 mb-0">Drop and install your custom map below:</h2>
           <div className="wrapper">
             {state.mapSlots.map((slot) => (
               <div
@@ -136,10 +137,14 @@ export default function DragAndDropOverlay({ enabled, children }: DragAndDropOve
                   hoveredSlotId === slot.id ? 'draggable-items-hover' : ''
                 }`}
               >
-                <h5>
-                  {slot.name}{' '}
-                  {state.settings?.installedMaps.includes(slot.id) && <code>(override*)</code>}
-                </h5>
+                <div className="h5 mb-0 d-inline-flex align-items-center gap-2">
+                  <span>{slot.name}</span>
+                  {state.settings?.installedMaps.includes(slot.id) && (
+                    <Badge bg="warning" text="dark">
+                      Override
+                    </Badge>
+                  )}
+                </div>
               </div>
             ))}
           </div>

@@ -1,4 +1,4 @@
-import { Alert } from 'react-bootstrap';
+import { Alert, Badge } from 'react-bootstrap';
 import { useGlobalContext } from '../context/GlobalContext';
 import ExternalLink from './shared/ExternalLink';
 
@@ -7,6 +7,8 @@ export default function MapTableHelp() {
 
   return (
     <Alert
+      variant="dark"
+      className="help-banner mb-3"
       dismissible
       onClose={() =>
         void updateSettings({
@@ -27,8 +29,8 @@ export default function MapTableHelp() {
         drop any <code>.stormmap</code> / <code>.sc2map</code> file onto this window.
       </p>
       <p>
-        Select the map you would like to download and install (Maps with <b>(AI)</b> in the name
-        indicate it will populate with AI players).
+        Select the map you would like to download and install (Maps marked with{' '}
+        <Badge bg="secondary">AI</Badge> will populate with AI players).
       </p>
       <ul>
         {state.mapSlots.map((slot) => (

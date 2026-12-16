@@ -14,6 +14,8 @@ export default function StormMapGenerator() {
     <>
       {settings.showStormMapGeneratorDescription && (
         <Alert
+          variant="dark"
+          className="help-banner mb-3"
           dismissible
           onClose={() =>
             void updateSettings({
@@ -21,7 +23,7 @@ export default function StormMapGenerator() {
             })
           }
         >
-          <p>
+          <p className="mb-0">
             This section allows you to generate your custom map from{' '}
             <ExternalLink href="https://stormmap.jamiephan.net/">Storm Map Generator</ExternalLink>{' '}
             (
@@ -33,11 +35,11 @@ export default function StormMapGenerator() {
           </p>
         </Alert>
       )}
-      <Table bordered>
+      <Table bordered hover responsive className="align-middle mb-0">
         <thead>
           <tr>
             {state.mapSlots.map((slot) => (
-              <th key={slot.id} style={{ textAlign: 'center' }}>
+              <th key={slot.id} className="text-center">
                 {slot.name}
               </th>
             ))}
@@ -48,10 +50,11 @@ export default function StormMapGenerator() {
             {state.mapSlots.map((slot) => {
               const isOpen = settings.activeStormMapGeneratorWindows.includes(slot.id);
               return (
-                <td key={slot.id} style={{ textAlign: 'center' }}>
+                <td key={slot.id} className="text-center">
                   {!isOpen ? (
                     <Button
                       variant="primary"
+                      size="sm"
                       className="d-inline-flex align-items-center gap-1"
                       onClick={() => {
                         const launch = () => void openStormMapGenerator(slot.id);
@@ -69,16 +72,17 @@ export default function StormMapGenerator() {
                         }
                       }}
                     >
-                      <IconLaunch />
+                      <IconLaunch size={14} />
                       <span>Launch</span>
                     </Button>
                   ) : (
                     <Button
                       variant="danger"
+                      size="sm"
                       className="d-inline-flex align-items-center gap-1"
                       onClick={() => void closeStormMapGenerator(slot.id)}
                     >
-                      <IconClose />
+                      <IconClose size={14} />
                       <span>Force Close</span>
                     </Button>
                   )}

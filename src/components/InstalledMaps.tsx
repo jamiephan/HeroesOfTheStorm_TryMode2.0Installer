@@ -1,4 +1,4 @@
-import { Button, ButtonGroup, Table } from 'react-bootstrap';
+import { Button, Table } from 'react-bootstrap';
 import { useGlobalContext } from '../context/GlobalContext';
 import { IconFolderOpen, IconPlay, IconTrash } from './shared/Icons';
 
@@ -12,38 +12,42 @@ export default function InstalledMaps() {
   const installedSlots = state.mapSlots.filter((slot) => settings.installedMaps.includes(slot.id));
 
   return (
-    <Table style={{ maxWidth: '60%' }}>
+    <Table bordered hover responsive className="align-middle mb-0">
       <thead>
         <tr>
           <th>Name</th>
-          <th>Actions</th>
+          <th className="text-end">Actions</th>
         </tr>
       </thead>
       <tbody>
         {installedSlots.map((slot) => (
           <tr key={slot.id}>
             <td>{slot.name}</td>
-            <td>
-              <ButtonGroup>
+            <td className="text-end text-nowrap">
+              <div className="d-inline-flex flex-wrap justify-content-end gap-2">
                 {settings.platform === 'windows' && (
                   <Button
                     variant="secondary"
+                    size="sm"
                     className="d-inline-flex align-items-center gap-1"
                     onClick={() => void launchInstalledMap(slot.id)}
                   >
-                    <IconPlay />
+                    <IconPlay size={14} />
                     <span>Run</span>
                   </Button>
                 )}
                 <Button
+                  variant="outline-light"
+                  size="sm"
                   className="d-inline-flex align-items-center gap-1"
                   onClick={() => void locateInstalledMap(slot.id)}
                 >
-                  <IconFolderOpen />
+                  <IconFolderOpen size={14} />
                   <span>Locate</span>
                 </Button>
                 <Button
                   variant="danger"
+                  size="sm"
                   className="d-inline-flex align-items-center gap-1"
                   onClick={() => {
                     if (settings.showConfirmDeletedMap) {
@@ -62,10 +66,10 @@ export default function InstalledMaps() {
                     }
                   }}
                 >
-                  <IconTrash />
+                  <IconTrash size={14} />
                   <span>Delete</span>
                 </Button>
-              </ButtonGroup>
+              </div>
             </td>
           </tr>
         ))}

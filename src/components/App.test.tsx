@@ -174,7 +174,7 @@ describe('App UI integration', () => {
     expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Check for Updates' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Open Heroes Folder' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open Folder' })).not.toBeInTheDocument();
     expect(screen.queryByText('D:\\Games\\Heroes of the Storm')).not.toBeInTheDocument();
     expect(screen.getByText(/Cursed Hollow/)).toBeInTheDocument();
     expect(screen.getByText('Installed Maps')).toBeInTheDocument();
@@ -188,7 +188,9 @@ describe('App UI integration', () => {
 
     expect(await screen.findByText('Heroes of the Storm Not Found')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Open Settings' }));
-    expect(await screen.findByText('heroesPath')).toBeInTheDocument();
+    expect(await screen.findByText('Installation Folder')).toBeInTheDocument();
+    expect(screen.getByText('Not configured')).toBeInTheDocument();
+    expect(screen.queryByText('heroesPath')).not.toBeInTheDocument();
   });
 
   it('launches and closes Storm Map Generator windows', async () => {
@@ -236,7 +238,7 @@ describe('App UI integration', () => {
     expect(invokeMock).toHaveBeenCalledWith('install_app_update');
   });
 
-  it('opens Settings modal with About version badge, switch toggles, Open Heroes Folder, More Options, folder picker, and auto-detect commands', async () => {
+  it('opens simplified Settings modal with folder actions, all preference switches, and About section', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -247,9 +249,12 @@ describe('App UI integration', () => {
     expect(screen.getByText('Battle.net product.db')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'About' })).toBeInTheDocument();
     expect(screen.getByText('v2.0.0')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Open Heroes Folder' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open Folder' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'More Options' })).not.toBeInTheDocument();
+    expect(screen.queryByText('showStormMapGenerator')).not.toBeInTheDocument();
+    expect(screen.queryByText('skipHeroesPathCheck')).not.toBeInTheDocument();
 
-    const generatorSwitch = screen.getByRole('switch', { name: 'Toggle showStormMapGenerator' });
+    const generatorSwitch = screen.getByRole('switch', { name: 'Storm Map Generator' });
     expect(generatorSwitch).toBeChecked();
     await user.click(generatorSwitch);
     expect(invokeMock).toHaveBeenCalledWith('update_settings', {
@@ -257,15 +262,20 @@ describe('App UI integration', () => {
     });
     expect(generatorSwitch).not.toBeChecked();
 
-    await user.click(screen.getByRole('button', { name: 'Open Heroes Folder' }));
+    const skipCheckSwitch = screen.getByRole('switch', { name: 'Skip folder validation' });
+    expect(skipCheckSwitch).not.toBeChecked();
+    await user.click(skipCheckSwitch);
+    expect(invokeMock).toHaveBeenCalledWith('update_settings', {
+      patch: { skipHeroesPathCheck: true },
+    });
+    expect(skipCheckSwitch).toBeChecked();
+
+    await user.click(screen.getByRole('button', { name: 'Open Folder' }));
     expect(invokeMock).toHaveBeenCalledWith('open_folder', {
       path: 'D:\\Games\\Heroes of the Storm',
     });
 
-    await user.click(screen.getByRole('button', { name: 'More Options' }));
-    expect(await screen.findByText('skipHeroesPathCheck')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Modify' }));
+    await user.click(screen.getByRole('button', { name: 'Browse' }));
     expect(invokeMock).toHaveBeenCalledWith('pick_heroes_folder');
 
     await user.click(screen.getByRole('button', { name: 'Auto-Detect' }));
@@ -273,7 +283,7 @@ describe('App UI integration', () => {
     expect(await screen.findByText('Heroes of the Storm Detected')).toBeInTheDocument();
   });
 
-  it('filters map rows live and confirms before deleting installed maps', async () => {
+  it('filters map rows live, renders empty filter state, and confirms before deleting installed maps', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -284,6 +294,10 @@ describe('App UI integration', () => {
 
     expect(screen.queryByText('Alterac Pass')).not.toBeInTheDocument();
     expect(screen.getByText(/Cursed Hollow/)).toBeInTheDocument();
+
+    await user.clear(filterInput);
+    await user.type(filterInput, 'NoSuchMap');
+    expect(screen.getByText('No maps match "NoSuchMap".')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Confirm delete custom Try Mode?')).toBeInTheDocument();

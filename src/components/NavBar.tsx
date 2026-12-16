@@ -7,14 +7,14 @@ export default function NavBar() {
   const { state, openExternalUrl, openSettingsModal } = useGlobalContext();
 
   return (
-    <Navbar bg="dark" variant="dark" className="navbar" data-tauri-drag-region>
+    <Navbar bg="dark" variant="dark" fixed="top" className="app-navbar" data-tauri-drag-region>
       <Container data-tauri-drag-region>
         <Navbar.Brand data-tauri-drag-region className="d-flex align-items-center">
           <div className="d-inline-block align-top logo-image" />
           <span data-tauri-drag-region>{state.settings?.appName ?? 'Try Mode 2.0 Installer'}</span>
         </Navbar.Brand>
         <Navbar.Collapse id="navbarScroll" data-tauri-drag-region>
-          <Nav className="me-auto my-2 my-lg-0" style={{ maxHeight: '100px' }} navbarScroll>
+          <Nav className="me-auto">
             <NavDropdown title="Links" id="navbarScrollingDropdown" menuVariant="dark">
               <NavDropdown.Item
                 onClick={() =>
@@ -46,16 +46,19 @@ export default function NavBar() {
             </NavDropdown>
           </Nav>
 
-          <Button
-            variant="outline-light"
-            className="me-2 d-inline-flex align-items-center gap-1"
-            onClick={openSettingsModal}
-          >
-            <IconSettings />
-            <span>Settings</span>
-          </Button>
+          <div className="d-flex align-items-center gap-2">
+            <Button
+              variant="outline-light"
+              size="sm"
+              className="d-inline-flex align-items-center gap-1"
+              onClick={openSettingsModal}
+            >
+              <IconSettings size={14} />
+              <span>Settings</span>
+            </Button>
 
-          <CloseAppButton />
+            <CloseAppButton size="sm" />
+          </div>
         </Navbar.Collapse>
       </Container>
     </Navbar>

@@ -332,7 +332,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
       } else {
         showDialog(
           'Not Found Automatically',
-          `${res.detection.details}\n\nPlease use "Modify" to select your Heroes of the Storm folder manually.`,
+          `${res.detection.details}\n\nPlease use "Browse" to select your Heroes of the Storm folder manually.`,
         );
       }
     } catch (err) {
