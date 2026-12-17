@@ -5,6 +5,8 @@
     ".": {
       "release-type": "node",
       "package-name": "heroesofthestorm-trymode2.0-installer",
+      "include-component-in-tag": false,
+      "include-v-in-tag": true,
       "changelog-path": "CHANGELOG.md",
       "bump-minor-pre-major": false,
       "bump-patch-for-minor-pre-major": false,
