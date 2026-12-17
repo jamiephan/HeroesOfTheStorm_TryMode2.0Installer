@@ -3,7 +3,7 @@
   "productName": "Try Mode 2.0 Installer",
   "mainBinaryName": "TryMode2.0Installer",
   "version": "2.0.0",
-  "identifier": "net.jamiephan.heroes.trymode2.installer",
+  "identifier": "net.jamiephan.heroes.trymode20.installer",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
