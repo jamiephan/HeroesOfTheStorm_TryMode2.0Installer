@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/compare/v2.2.0...v2.3.0) (2026-12-17)
+
+
+### Features
+
+* add stormmap-generator capability and disable window title bar on stormmap generator ([c0d0c01](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/c0d0c013efb2fcf985028dfc1c27688d596d223f))
+
 ## [2.2.0](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/compare/v2.1.0...v2.2.0) (2026-12-17)
 
 
