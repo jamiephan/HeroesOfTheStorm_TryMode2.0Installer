@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "stormmap-generator",
+  "description": "Allows window dragging and double-click maximize on Storm Map Generator windows",
+  "local": false,
+  "remote": {
+    "urls": ["https://stormmap.jamiephan.net/*"]
+  },
+  "windows": ["stormmap-generator-*"],
+  "permissions": [
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize"
+  ]
+}

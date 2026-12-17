@@ -254,7 +254,7 @@ pub fn open_generator_window(app: &AppHandle, slot_id: &str) -> Result<AppSettin
         .inner_size(900.0, 650.0)
         .min_inner_size(640.0, 480.0)
         .background_color(Color(26, 9, 51, 255))
-        .decorations(true)
+        .decorations(false)
         .resizable(true)
         .center()
         .initialization_script(GENERATOR_INIT_SCRIPT)
