@@ -56,22 +56,14 @@ jobs:
             target: x86_64-pc-windows-msvc
             platform_name: windows
             arch_name: amd64
-            cross: false
           - runner: windows-11-arm
             target: aarch64-pc-windows-msvc
             platform_name: windows
             arch_name: arm64
-            cross: false
           - runner: macos-latest
             target: aarch64-apple-darwin
             platform_name: macos
             arch_name: arm64
-            cross: false
-          - runner: macos-latest
-            target: x86_64-apple-darwin
-            platform_name: macos
-            arch_name: amd64
-            cross: true
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout repository
@@ -100,9 +92,4 @@ jobs:
         run: cargo clippy --manifest-path src-tauri/Cargo.toml --target ${{ matrix.target }} --all-targets -- -D warnings
 
       - name: Run Rust unit tests
-        if: ${{ !matrix.cross }}
         run: cargo test --manifest-path src-tauri/Cargo.toml --target ${{ matrix.target }}
-
-      - name: Compile Rust unit tests (cross-target)
-        if: ${{ matrix.cross }}
-        run: cargo test --manifest-path src-tauri/Cargo.toml --target ${{ matrix.target }} --no-run

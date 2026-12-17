@@ -64,11 +64,6 @@ jobs:
             platform_name: macos
             arch_name: arm64
             bundles: app,dmg
-          - runner: macos-latest
-            target: x86_64-apple-darwin
-            platform_name: macos
-            arch_name: amd64
-            bundles: app,dmg
 
     runs-on: ${{ matrix.runner }}
     steps:
@@ -296,7 +291,6 @@ jobs:
             ['windows-aarch64-msi', [(f) => f.endsWith('_windows_arm64.msi')]],
             ['windows-aarch64', [(f) => f.endsWith('_windows_arm64_setup.exe'), (f) => f.endsWith('_windows_arm64.msi')]],
             ['darwin-aarch64', [(f) => f.endsWith('_macos_arm64.app.tar.gz')]],
-            ['darwin-x86_64', [(f) => f.endsWith('_macos_amd64.app.tar.gz')]],
           ];
 
           for (const [key, predicates] of mappings) {
