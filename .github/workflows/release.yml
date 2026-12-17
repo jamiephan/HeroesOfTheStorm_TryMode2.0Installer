@@ -105,11 +105,25 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          TAURI_UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+          TAURI_UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY || secrets.TAURI_UPDATER_PUBKEY }}
         run: |
+          $ErrorActionPreference = 'Stop'
           $extraArgs = @()
           if ($env:TAURI_SIGNING_PRIVATE_KEY) {
-            $extraArgs += @('--config', 'src-tauri/tauri.updater.conf.json')
+            $pubkey = if ($env:TAURI_UPDATER_PUBKEY) { $env:TAURI_UPDATER_PUBKEY.Trim() } else { '' }
+            if ([string]::IsNullOrWhiteSpace($pubkey)) {
+              throw "TAURI_SIGNING_PRIVATE_KEY is set, but TAURI_UPDATER_PUBKEY is missing or empty. Set the TAURI_UPDATER_PUBKEY repository variable (or secret) to the contents of your .key.pub file."
+            }
+            $pubkeyConfig = @{
+              plugins = @{
+                updater = @{
+                  pubkey = $pubkey
+                }
+              }
+            } | ConvertTo-Json -Depth 5
+            $pubkeyConfigPath = Join-Path $env:RUNNER_TEMP 'tauri.updater.pubkey.conf.json'
+            Set-Content -Path $pubkeyConfigPath -Value $pubkeyConfig -Encoding utf8NoBOM
+            $extraArgs += @('--config', 'src-tauri/tauri.updater.conf.json', '--config', $pubkeyConfigPath)
           }
           pnpm exec tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} @extraArgs
 
