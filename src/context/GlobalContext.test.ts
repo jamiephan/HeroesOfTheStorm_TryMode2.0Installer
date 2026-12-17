@@ -106,5 +106,13 @@ describe('globalReducer', () => {
     expect(closed.updateModalOpen).toBe(false);
     expect(closed.isInstallingUpdate).toBe(false);
     expect(closed.updateProgress).toBeNull();
+
+    const silentFound = globalReducer(initialGlobalState, {
+      type: 'UPDATE_CHECK_SUCCESS',
+      result: updateResult,
+      openModal: true,
+    });
+    expect(silentFound.updateModalOpen).toBe(true);
+    expect(silentFound.updateResult?.latestVersion).toBe('2.1.0');
   });
 });

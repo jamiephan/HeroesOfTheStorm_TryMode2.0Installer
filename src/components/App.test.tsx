@@ -92,10 +92,10 @@ describe('App UI integration', () => {
     currentSettings = createSettings();
     updateCheckResponse = {
       currentVersion: '2.0.0',
-      latestVersion: '2.1.0',
-      updateAvailable: true,
+      latestVersion: '2.0.0',
+      updateAvailable: false,
       canAutoInstall: false,
-      releaseNotes: 'Added arm64 builds',
+      releaseNotes: null,
       releaseUrl:
         'https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/releases/latest',
       publishedAt: '2026-12-16T00:00:00Z',
@@ -233,8 +233,6 @@ describe('App UI integration', () => {
     render(<App />);
     await screen.findByText('Alterac Pass');
 
-    await user.click(screen.getByRole('button', { name: 'Settings' }));
-    await user.click(await screen.findByRole('button', { name: 'Check for Updates' }));
     const installBtn = await screen.findByRole('button', { name: 'Download & Install' });
     await user.click(installBtn);
 
@@ -336,6 +334,18 @@ describe('App UI integration', () => {
     render(<App />);
 
     await screen.findByText('Alterac Pass');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    updateCheckResponse = {
+      currentVersion: '2.0.0',
+      latestVersion: '2.1.0',
+      updateAvailable: true,
+      canAutoInstall: false,
+      releaseNotes: 'Added arm64 builds',
+      releaseUrl:
+        'https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/releases/latest',
+      publishedAt: '2026-12-16T00:00:00Z',
+    };
 
     await user.click(screen.getByRole('button', { name: 'Settings' }));
     await user.click(await screen.findByRole('button', { name: 'Check for Updates' }));
@@ -347,6 +357,43 @@ describe('App UI integration', () => {
 
     const dialog = screen.getByRole('dialog');
     expect(dialog.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('automatically checks for updates on startup and only opens the modal when a new version is available', async () => {
+    updateCheckResponse = {
+      currentVersion: '2.0.0',
+      latestVersion: '2.1.0',
+      updateAvailable: true,
+      canAutoInstall: false,
+      releaseNotes: 'Startup update notes',
+      releaseUrl:
+        'https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/releases/latest',
+      publishedAt: '2026-12-16T00:00:00Z',
+    };
+
+    render(<App />);
+
+    expect(await screen.findByText('v2.1.0')).toBeInTheDocument();
+    expect(screen.getByText('Startup update notes')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('stays silent on startup when update check fails with a network error', async () => {
+    const baseImpl = invokeMock.getMockImplementation()!;
+    invokeMock.mockImplementation((cmd: string, args?: Record<string, unknown>) => {
+      if (cmd === 'check_app_update') {
+        return Promise.reject(new Error('Network error'));
+      }
+      return baseImpl(cmd, args);
+    });
+
+    render(<App />);
+
+    await screen.findByText('Alterac Pass');
+    await waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith('check_app_update');
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('debounces map filter persistence across keystrokes and flushes pending updates on blur', async () => {

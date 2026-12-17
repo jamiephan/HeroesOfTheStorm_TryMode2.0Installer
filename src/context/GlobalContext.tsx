@@ -68,7 +68,7 @@ export type GlobalAction =
   | { type: 'OPEN_UPDATE_MODAL' }
   | { type: 'CLOSE_UPDATE_MODAL' }
   | { type: 'UPDATE_CHECK_START' }
-  | { type: 'UPDATE_CHECK_SUCCESS'; result: UpdateCheckResult }
+  | { type: 'UPDATE_CHECK_SUCCESS'; result: UpdateCheckResult; openModal?: boolean }
   | { type: 'UPDATE_CHECK_ERROR'; error: string }
   | { type: 'UPDATE_INSTALL_START' }
   | { type: 'UPDATE_INSTALL_PROGRESS'; progress: UpdateProgressEvent }
@@ -142,6 +142,7 @@ export function globalReducer(state: GlobalState, action: GlobalAction): GlobalS
     case 'UPDATE_CHECK_SUCCESS':
       return {
         ...state,
+        updateModalOpen: action.openModal ? true : state.updateModalOpen,
         isCheckingUpdate: false,
         updateResult: action.result,
         updateError: null,
@@ -220,6 +221,7 @@ function formatError(err: unknown): string {
 
 export function GlobalContextProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(globalReducer, initialGlobalState);
+  const updateCheckSeqRef = useRef(0);
   const settingsRequestSeqRef = useRef(0);
   const settingsRef = useRef<AppSettings | null>(state.settings);
   settingsRef.current = state.settings;
@@ -276,6 +278,18 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
         if (active) {
           showDialog('Initialization Error', formatError(err));
         }
+      });
+
+    const startupUpdateSeq = ++updateCheckSeqRef.current;
+    tauriApi
+      .checkAppUpdate()
+      .then((result) => {
+        if (active && updateCheckSeqRef.current === startupUpdateSeq && result.updateAvailable) {
+          dispatch({ type: 'UPDATE_CHECK_SUCCESS', result, openModal: true });
+        }
+      })
+      .catch(() => {
+        // Silently ignore startup update check errors (e.g. offline or API rate limits)
       });
 
     tauriApi
@@ -523,12 +537,17 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const checkForUpdates = useCallback(async () => {
+    const requestSeq = ++updateCheckSeqRef.current;
     dispatch({ type: 'UPDATE_CHECK_START' });
     try {
       const result = await tauriApi.checkAppUpdate();
-      dispatch({ type: 'UPDATE_CHECK_SUCCESS', result });
+      if (requestSeq === updateCheckSeqRef.current) {
+        dispatch({ type: 'UPDATE_CHECK_SUCCESS', result });
+      }
     } catch (err) {
-      dispatch({ type: 'UPDATE_CHECK_ERROR', error: formatError(err) });
+      if (requestSeq === updateCheckSeqRef.current) {
+        dispatch({ type: 'UPDATE_CHECK_ERROR', error: formatError(err) });
+      }
     }
   }, []);
 
