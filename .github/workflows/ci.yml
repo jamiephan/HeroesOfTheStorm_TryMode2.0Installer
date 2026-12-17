@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (Vite+ Check, TypeScript 7, Vitest, Build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Vite+ check (format, lint, type-aware)
+        run: pnpm run check
+
+      - name: Run TypeScript 7 typecheck
+        run: pnpm run typecheck
+
+      - name: Run frontend unit tests
+        run: pnpm test
+
+      - name: Build frontend
+        run: pnpm run build
+
+  rust:
+    name: Rust (${{ matrix.platform_name }}/${{ matrix.arch_name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            platform_name: windows
+            arch_name: amd64
+            cross: false
+          - runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            platform_name: windows
+            arch_name: arm64
+            cross: false
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+            platform_name: macos
+            arch_name: arm64
+            cross: false
+          - runner: macos-latest
+            target: x86_64-apple-darwin
+            platform_name: macos
+            arch_name: amd64
+            cross: true
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+          components: rustfmt, clippy
+
+      - name: Cache Cargo artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: ${{ matrix.target }}
+
+      - name: Create placeholder dist directory for tauri context macro
+        shell: bash
+        run: mkdir -p dist && touch dist/index.html
+
+      - name: Check Rust formatting
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --target ${{ matrix.target }} --all-targets -- -D warnings
+
+      - name: Run Rust unit tests
+        if: ${{ !matrix.cross }}
+        run: cargo test --manifest-path src-tauri/Cargo.toml --target ${{ matrix.target }}
+
+      - name: Compile Rust unit tests (cross-target)
+        if: ${{ matrix.cross }}
+        run: cargo test --manifest-path src-tauri/Cargo.toml --target ${{ matrix.target }} --no-run

@@ -2,29 +2,22 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Electron: Main",
-      "type": "node",
+      "name": "Tauri: Debug (Windows MSVC)",
+      "type": "cppvsdbg",
       "request": "launch",
-      "protocol": "inspector",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run start:main --inspect=5858 --remote-debugging-port=9223"
-      ],
-      "preLaunchTask": "Start Webpack Dev"
+      "program": "${workspaceFolder}/src-tauri/target/debug/TryMode20Installer.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}/src-tauri",
+      "preLaunchTask": "Rust: Build Debug"
     },
     {
-      "name": "Electron: Renderer",
-      "type": "chrome",
-      "request": "attach",
-      "port": 9223,
-      "webRoot": "${workspaceFolder}",
-      "timeout": 15000
-    }
-  ],
-  "compounds": [
-    {
-      "name": "Electron: All",
-      "configurations": ["Electron: Main", "Electron: Renderer"]
+      "name": "Tauri: Debug (LLDB)",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["build", "--manifest-path=./src-tauri/Cargo.toml", "--no-default-features"]
+      },
+      "cwd": "${workspaceFolder}/src-tauri"
     }
   ]
 }

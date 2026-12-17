@@ -1,3 +1,11 @@
 {
-  "recommendations": ["dbaeumer.vscode-eslint", "EditorConfig.EditorConfig"]
+  "recommendations": [
+    "rust-lang.rust-analyzer",
+    "tauri-apps.tauri-vscode",
+    "tamasfe.even-better-toml",
+    "oxc.oxc-vscode",
+    "vitest.explorer",
+    "vadimcn.vscode-lldb",
+    "ms-vscode.cpptools"
+  ]
 }

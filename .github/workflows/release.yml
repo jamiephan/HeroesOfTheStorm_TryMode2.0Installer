@@ -1,0 +1,347 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional existing release tag to build and upload assets for (leave empty for dry-run artifacts only)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release Please
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - name: Run release-please
+        id: release
+        uses: googleapis/release-please-action@v5
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  build:
+    name: Build (${{ matrix.platform_name }}/${{ matrix.arch_name }})
+    needs: release-please
+    if: >-
+      !cancelled() && (
+        (needs.release-please.result == 'success' && needs.release-please.outputs.release_created == 'true') ||
+        github.event_name == 'workflow_dispatch'
+      )
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            platform_name: windows
+            arch_name: amd64
+            bundles: nsis,msi
+          - runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            platform_name: windows
+            arch_name: arm64
+            bundles: nsis
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+            platform_name: macos
+            arch_name: arm64
+            bundles: app,dmg
+          - runner: macos-latest
+            target: x86_64-apple-darwin
+            platform_name: macos
+            arch_name: amd64
+            bundles: app,dmg
+
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.inputs.release_tag || github.sha }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Cargo artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: ${{ matrix.target }}
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Resolve version
+        id: meta
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Build Tauri application (Windows)
+        if: matrix.platform_name == 'windows'
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          TAURI_UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+        run: |
+          $extraArgs = @()
+          if ($env:TAURI_SIGNING_PRIVATE_KEY) {
+            $extraArgs += @('--config', 'src-tauri/tauri.updater.conf.json')
+          }
+          pnpm exec tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} @extraArgs
+
+      - name: Package Windows artifacts (setup.exe, msi, portable zip)
+        if: matrix.platform_name == 'windows'
+        shell: pwsh
+        env:
+          HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = "${{ steps.meta.outputs.version }}"
+          $arch = "${{ matrix.arch_name }}"
+          $target = "${{ matrix.target }}"
+          $bundles = "${{ matrix.bundles }}".Split(',')
+          $signed = $env:HAS_SIGNING_KEY -eq 'true'
+          $outDir = "release-artifacts"
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+
+          $baseName = "TryMode2.0Installer_${version}_windows_${arch}"
+
+          if ($bundles -contains 'nsis') {
+            $nsis = Get-ChildItem "src-tauri/target/${target}/release/bundle/nsis/*-setup.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $nsis) {
+              throw "Expected NSIS installer not found for ${target}."
+            }
+            Copy-Item $nsis.FullName "$outDir/${baseName}_setup.exe"
+            if (Test-Path "$($nsis.FullName).sig") {
+              Copy-Item "$($nsis.FullName).sig" "$outDir/${baseName}_setup.exe.sig"
+            } elseif ($signed) {
+              throw "Expected NSIS updater signature not found for ${target}."
+            }
+          }
+
+          if ($bundles -contains 'msi') {
+            $msi = Get-ChildItem "src-tauri/target/${target}/release/bundle/msi/*.msi" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $msi) {
+              throw "Expected MSI installer not found for ${target}."
+            }
+            Copy-Item $msi.FullName "$outDir/${baseName}.msi"
+            if (Test-Path "$($msi.FullName).sig") {
+              Copy-Item "$($msi.FullName).sig" "$outDir/${baseName}.msi.sig"
+            } elseif ($signed) {
+              throw "Expected MSI updater signature not found for ${target}."
+            }
+          }
+
+          $exePath = "src-tauri/target/${target}/release/TryMode2.0Installer.exe"
+          if (-not (Test-Path $exePath)) {
+            throw "Expected executable not found at ${exePath}."
+          }
+          $portableDir = "portable-staging"
+          New-Item -ItemType Directory -Force -Path $portableDir | Out-Null
+          Copy-Item $exePath "$portableDir/TryMode2.0Installer.exe"
+          Copy-Item "LICENSE" "$portableDir/LICENSE"
+          Compress-Archive -Path "$portableDir/*" -DestinationPath "$outDir/${baseName}_portable.zip" -Force
+
+      - name: Build Tauri application (macOS)
+        if: matrix.platform_name == 'macos'
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          TAURI_UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+        run: |
+          EXTRA_ARGS=()
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            EXTRA_ARGS+=(--config src-tauri/tauri.updater.conf.json)
+          fi
+          pnpm exec tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} "${EXTRA_ARGS[@]}"
+
+      - name: Package macOS artifacts (dmg, zip, updater tar.gz)
+        if: matrix.platform_name == 'macos'
+        shell: bash
+        env:
+          HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.meta.outputs.version }}"
+          ARCH="${{ matrix.arch_name }}"
+          TARGET="${{ matrix.target }}"
+          OUT_DIR="release-artifacts"
+          mkdir -p "$OUT_DIR"
+
+          BASE_NAME="TryMode2.0Installer_${VERSION}_macos_${ARCH}"
+          BUNDLE_ROOT="src-tauri/target/${TARGET}/release/bundle"
+
+          DMG_FILE=$(find "${BUNDLE_ROOT}/dmg" -maxdepth 1 -name '*.dmg' | head -n 1)
+          if [ -z "$DMG_FILE" ]; then
+            echo "Expected DMG bundle not found for ${TARGET}." >&2
+            exit 1
+          fi
+          cp "$DMG_FILE" "${OUT_DIR}/${BASE_NAME}.dmg"
+
+          APP_DIR=$(find "${BUNDLE_ROOT}/macos" -maxdepth 1 -name '*.app' | head -n 1)
+          if [ -z "$APP_DIR" ]; then
+            echo "Expected .app bundle not found for ${TARGET}." >&2
+            exit 1
+          fi
+          ditto -c -k --sequesterRsrc --keepParent "$APP_DIR" "${OUT_DIR}/${BASE_NAME}.zip"
+
+          UPDATER_TAR=$(find "${BUNDLE_ROOT}/macos" -maxdepth 1 -name '*.app.tar.gz' | head -n 1)
+          if [ -n "$UPDATER_TAR" ] && [ -f "${UPDATER_TAR}.sig" ]; then
+            cp "$UPDATER_TAR" "${OUT_DIR}/${BASE_NAME}.app.tar.gz"
+            cp "${UPDATER_TAR}.sig" "${OUT_DIR}/${BASE_NAME}.app.tar.gz.sig"
+          elif [ "${HAS_SIGNING_KEY}" = "true" ]; then
+            echo "Expected macOS updater .app.tar.gz and .sig not found for ${TARGET}." >&2
+            exit 1
+          fi
+
+      - name: Upload packaged build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.platform_name }}-${{ matrix.arch_name }}
+          path: release-artifacts/*
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release Assets & Updater Manifest
+    needs: [release-please, build]
+    if: >-
+      !cancelled() && needs.build.result == 'success' && (
+        (needs.release-please.result == 'success' && needs.release-please.outputs.release_created == 'true') ||
+        (github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != '')
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: all-artifacts
+          merge-multiple: true
+
+      - name: Generate Tauri updater latest.json (when signatures exist)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG_NAME: ${{ needs.release-please.outputs.tag_name || github.event.inputs.release_tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          RELEASE_NOTES=$(gh release view "${TAG_NAME}" --json body -q .body 2>/dev/null || true)
+          export RELEASE_NOTES
+          node - <<'EOF'
+          const fs = require('node:fs');
+          const path = require('node:path');
+
+          const dir = 'all-artifacts';
+          const tag = process.env.TAG_NAME;
+          const version = tag.replace(/^v/, '');
+          const repo = process.env.REPO;
+          const baseUrl = `https://github.com/${repo}/releases/download/${tag}`;
+
+          const files = fs.readdirSync(dir);
+          const platforms = {};
+
+          const findSigPair = (...predicates) => {
+            for (const predicate of predicates) {
+              const bundle = files.find((f) => !f.endsWith('.sig') && predicate(f) && files.includes(`${f}.sig`));
+              if (bundle) {
+                return {
+                  url: `${baseUrl}/${bundle}`,
+                  signature: fs.readFileSync(path.join(dir, `${bundle}.sig`), 'utf8').trim(),
+                };
+              }
+            }
+            return null;
+          };
+
+          const mappings = [
+            ['windows-x86_64-nsis', [(f) => f.endsWith('_windows_amd64_setup.exe')]],
+            ['windows-x86_64-msi', [(f) => f.endsWith('_windows_amd64.msi')]],
+            ['windows-x86_64', [(f) => f.endsWith('_windows_amd64_setup.exe'), (f) => f.endsWith('_windows_amd64.msi')]],
+            ['windows-aarch64-nsis', [(f) => f.endsWith('_windows_arm64_setup.exe')]],
+            ['windows-aarch64-msi', [(f) => f.endsWith('_windows_arm64.msi')]],
+            ['windows-aarch64', [(f) => f.endsWith('_windows_arm64_setup.exe'), (f) => f.endsWith('_windows_arm64.msi')]],
+            ['darwin-aarch64', [(f) => f.endsWith('_macos_arm64.app.tar.gz')]],
+            ['darwin-x86_64', [(f) => f.endsWith('_macos_amd64.app.tar.gz')]],
+          ];
+
+          for (const [key, predicates] of mappings) {
+            const entry = findSigPair(...predicates);
+            if (entry) {
+              platforms[key] = entry;
+            }
+          }
+
+          if (Object.keys(platforms).length > 0) {
+            const notes = (process.env.RELEASE_NOTES || '').trim() || `Release ${tag}`;
+            const manifest = {
+              version,
+              notes,
+              pub_date: new Date().toISOString(),
+              platforms,
+            };
+            fs.writeFileSync(path.join(dir, 'latest.json'), JSON.stringify(manifest, null, 2));
+            console.log('Generated latest.json with platforms:', Object.keys(platforms));
+          } else {
+            console.log('No updater .sig files found; skipping latest.json generation.');
+          }
+          EOF
+
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG_NAME: ${{ needs.release-please.outputs.tag_name || github.event.inputs.release_tag }}
+        run: |
+          shopt -s nullglob
+          files=(all-artifacts/*)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No release artifacts found to upload." >&2
+            exit 1
+          fi
+          echo "Uploading ${#files[@]} assets to release ${TAG_NAME}..."
+          gh release upload "${TAG_NAME}" "${files[@]}" --clobber
+
+      - name: Publish draft GitHub Release
+        if: needs.release-please.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          echo "Publishing release ${TAG_NAME}..."
+          gh release edit "${TAG_NAME}" --draft=false

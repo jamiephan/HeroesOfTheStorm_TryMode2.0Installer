@@ -1,217 +1,78 @@
 {
   "name": "heroesofthestorm-trymode2.0-installer",
+  "version": "2.0.0",
+  "private": true,
   "description": "An Installer for Heroes of the Storm - Try Mode 2.0",
-  "scripts": {
-    "build": "concurrently \"npm run build:main\" \"npm run build:renderer\"",
-    "build:main": "cross-env NODE_ENV=production TS_NODE_TRANSPILE_ONLY=true webpack --config ./.erb/configs/webpack.config.main.prod.ts",
-    "build:renderer": "cross-env NODE_ENV=production TS_NODE_TRANSPILE_ONLY=true webpack --config ./.erb/configs/webpack.config.renderer.prod.ts",
-    "rebuild": "electron-rebuild --parallel --types prod,dev,optional --module-dir release/app",
-    "lint": "cross-env NODE_ENV=development eslint . --ext .js,.jsx,.ts,.tsx",
-    "package": "ts-node ./.erb/scripts/clean.js dist && npm run build && electron-builder build --publish never",
-    "postinstall": "ts-node .erb/scripts/check-native-dep.js && electron-builder install-app-deps && cross-env NODE_ENV=development TS_NODE_TRANSPILE_ONLY=true webpack --config ./.erb/configs/webpack.config.renderer.dev.dll.ts",
-    "start": "ts-node ./.erb/scripts/check-port-in-use.js && npm run start:renderer",
-    "start:main": "cross-env NODE_ENV=development electronmon -r ts-node/register/transpile-only ./src/main/main.ts",
-    "start:preload": "cross-env NODE_ENV=development TS_NODE_TRANSPILE_ONLY=true webpack --config ./.erb/configs/webpack.config.preload.dev.ts",
-    "start:renderer": "cross-env NODE_ENV=development TS_NODE_TRANSPILE_ONLY=true webpack serve --config ./.erb/configs/webpack.config.renderer.dev.ts"
+  "keywords": [
+    "blizzard",
+    "heroes",
+    "heroesofthestorm",
+    "s2ma",
+    "tauri",
+    "trymode"
+  ],
+  "homepage": "https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer#README",
+  "bugs": {
+    "url": "https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/issues"
   },
-  "build": {
-    "productName": "Try Mode 2.0 Installer",
-    "appId": "net.jamiephan.heroes.trymode2.0.installer",
-    "artifactName": "TryMode2.0Installer-${version}-${os}_${arch}.${ext}",
-    "releaseInfo": {
-      "releaseName": "Try Mode 2.0 Installer v${version}",
-      "releaseNotesFile": "./RELEASE_NOTES.md"
-    },
-    "asar": true,
-    "asarUnpack": "**\\*.{node,dll}",
-    "files": [
-      "dist",
-      "node_modules",
-      "package.json"
-    ],
-    "afterSign": ".erb/scripts/notarize.js",
-    "mac": {
-      "target": {
-        "target": "default",
-        "arch": [
-          "arm64",
-          "x64"
-        ]
-      },
-      "type": "distribution",
-      "hardenedRuntime": true,
-      "entitlements": "assets/entitlements.mac.plist",
-      "entitlementsInherit": "assets/entitlements.mac.plist",
-      "gatekeeperAssess": false
-    },
-    "dmg": {
-      "contents": [
-        {
-          "x": 130,
-          "y": 220
-        },
-        {
-          "x": 410,
-          "y": 220,
-          "type": "link",
-          "path": "/Applications"
-        }
-      ]
-    },
-    "win": {
-      "target": [
-        {
-          "target": "nsis"
-        },
-        {
-          "target": "zip"
-        },
-        {
-          "target": "portable"
-        }
-      ]
-    },
-    "nsis": {
-      "artifactName": "TryMode2.0InstallerSetup-${version}-${os}_${arch}.${ext}"
-    },
-    "linux": {
-      "target": [
-        "AppImage"
-      ],
-      "category": "Development"
-    },
-    "directories": {
-      "app": "release/app",
-      "buildResources": "assets",
-      "output": "release/build"
-    },
-    "extraResources": [
-      "./assets/**"
-    ],
-    "publish": {
-      "provider": "github",
-      "owner": "jamiephan",
-      "repo": "HeroesOfTheStorm_TryMode2.0Installer",
-      "releaseType": "release"
-    }
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer.git"
-  },
+  "license": "MIT",
   "author": {
     "name": "Jamie Phan",
     "email": "me@jamiephan.net",
     "url": "https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer"
   },
-  "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/issues"
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer.git"
   },
-  "keywords": [
-    "heroes",
-    "trymode",
-    "s2ma",
-    "blizzard",
-    "heroesofthestorm"
-  ],
-  "homepage": "https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer#README",
-  "devDependencies": {
-    "@pmmmwh/react-refresh-webpack-plugin": "0.5.5",
-    "@teamsupercell/typings-for-css-modules-loader": "^2.5.1",
-    "@types/node": "17.0.23",
-    "@types/react": "^17.0.43",
-    "@types/react-dom": "^17.0.14",
-    "@types/react-test-renderer": "^17.0.1",
-    "@types/terser-webpack-plugin": "^5.0.4",
-    "@types/tmp": "^0.2.3",
-    "@types/webpack-bundle-analyzer": "^4.4.1",
-    "@types/webpack-env": "^1.16.3",
-    "@typescript-eslint/eslint-plugin": "^5.18.0",
-    "@typescript-eslint/parser": "^5.18.0",
-    "browserslist-config-erb": "^0.0.3",
-    "chalk": "^4.1.2",
-    "concurrently": "^7.1.0",
-    "core-js": "^3.21.1",
-    "cross-env": "^7.0.3",
-    "css-loader": "^6.7.1",
-    "css-minimizer-webpack-plugin": "^3.4.1",
-    "detect-port": "^1.3.0",
-    "electron": "^18.0.1",
-    "electron-builder": "^23.0.3",
-    "electron-devtools-installer": "^3.2.0",
-    "electron-notarize": "^1.2.1",
-    "electron-rebuild": "^3.2.7",
-    "electronmon": "^2.0.2",
-    "eslint": "^8.12.0",
-    "eslint-config-airbnb-base": "^15.0.0",
-    "eslint-config-erb": "^4.0.3",
-    "eslint-import-resolver-typescript": "^2.7.1",
-    "eslint-import-resolver-webpack": "^0.13.2",
-    "eslint-plugin-compat": "^4.0.2",
-    "eslint-plugin-import": "^2.25.4",
-    "eslint-plugin-jest": "^26.1.5",
-    "eslint-plugin-jsx-a11y": "^6.5.1",
-    "eslint-plugin-promise": "^6.0.0",
-    "eslint-plugin-react": "^7.29.4",
-    "eslint-plugin-react-hooks": "^4.4.0",
-    "file-loader": "^6.2.0",
-    "html-webpack-plugin": "^5.5.0",
-    "identity-obj-proxy": "^3.0.0",
-    "jest": "^27.5.1",
-    "mini-css-extract-plugin": "^2.6.0",
-    "prettier": "^2.6.2",
-    "react-refresh": "^0.12.0",
-    "react-refresh-typescript": "^2.0.4",
-    "rimraf": "^3.0.2",
-    "sass": "^1.49.11",
-    "sass-loader": "^12.6.0",
-    "style-loader": "^3.3.1",
-    "terser-webpack-plugin": "^5.3.1",
-    "ts-loader": "^9.2.8",
-    "ts-node": "^10.7.0",
-    "typescript": "^4.6.3",
-    "url-loader": "^4.1.1",
-    "webpack": "^5.71.0",
-    "webpack-bundle-analyzer": "^4.5.0",
-    "webpack-cli": "^4.9.2",
-    "webpack-dev-server": "^4.8.0",
-    "webpack-merge": "^5.8.0"
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "tsc && vp build",
+    "preview": "vp preview",
+    "check": "vp check",
+    "lint": "vp lint",
+    "fmt": "vp fmt",
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "typecheck": "tsc --noEmit",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
+    "tauri:info": "tauri info"
   },
   "dependencies": {
-    "axios": "^0.26.1",
-    "bootstrap": "^5.1.3",
-    "bootswatch": "^5.1.3",
-    "electron-debug": "^3.2.0",
-    "electron-log": "^4.4.6",
-    "electron-settings": "^4.0.2",
-    "electron-updater": "^4.6.5",
-    "history": "^5.3.0",
-    "react": "^18.0.0",
-    "react-bootstrap": "^2.2.3",
-    "react-dom": "^18.0.0",
-    "react-dropzone": "^14.2.2",
-    "react-router-dom": "^6.3.0",
-    "react-transition-group": "^4.4.5",
-    "tmp": "^0.2.1"
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-opener": "^2.7.3",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
+    "bootstrap": "^5.3.9",
+    "bootswatch": "^5.3.8",
+    "react": "^19.3.1",
+    "react-bootstrap": "^2.10.10",
+    "react-dom": "^19.3.1"
   },
-  "devEngines": {
-    "node": ">=14.x",
-    "npm": ">=7.x"
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.0.2",
+    "vite-plus": "^1.10.0"
   },
-  "browserslist": [],
-  "prettier": {
-    "overrides": [
-      {
-        "files": [
-          ".prettierrc",
-          ".eslintrc"
-        ],
-        "options": {
-          "parser": "json"
-        }
-      }
-    ],
-    "singleQuote": true
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+      "vitest": "5.1.2"
+    }
   }
 }

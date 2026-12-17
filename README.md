@@ -1,72 +1,94 @@
 # HeroesOfTheStorm_TryMode2.0Installer
-Installer for Heroes of the Storm - Try Mode 2.0
 
-A Simple Installer for [Heroes of the Storm - Try Mode 2.0](https://jamiephan.github.io/HeroesOfTheStorm_TryMode2.0/)
+A fast, native cross-platform installer for [Heroes of the Storm - Try Mode 2.0](https://jamiephan.github.io/HeroesOfTheStorm_TryMode2.0/), built with **Tauri v2**, **Rust**, **Vite+**, **React 19**, **TypeScript 7**, and **Bootswatch (Vapor)**.
 
-## Features:
+## Features
 
-- Get and Validate Heroes of the Storm installation path via Blizzard Agent Restful API
-- Install `stormmap` files to override local game mode (Such as Try Mode / Tutorial)
-  - This allows you to run the custom map by launching the mode in game
-  - Currently, There are two main source of custom maps:
-    - [Try Mode 2.0](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0/releases/latest)
-    - [Storm Map Generator](https://stormmap.jamiephan.net/) Integration
-      - You can use it to get [official maps](https://github.com/jamiephan/HeroesOfTheStorm_S2MA), [maps with AI Patch](https://github.com/jamiephan/HeroesOfTheStorm_AIMapshttps://github.com/jamiephan/HeroesOfTheStorm_AIMaps) and can customize the map data yourself.
-      - For more details, please refer to the [Storm Map Generator](https://stormmap.jamiephan.net/) website or check out the [Storm Map Generator](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator) repo.
-- Launch the maps directly without needing to install / override the current map.
-- Drag and Drop any map files to install and run it
+- **Automatic Heroes of the Storm Detection** (multi-tier Battle.net discovery in Rust):
 
+1.  Battle.net Agent HTTP REST API ([wowdev.wiki/Agent](https://wowdev.wiki/Agent)) with Win32 port mapping discovery (`Global\Battle.netHelperSvcPortObject`) & default port `1120`
+2.  Battle.net Agent `product.db` protobuf parser
+3.  Windows Uninstall Registry & `Battle.net.config` fallback
+4.  Standard OS install directory detection + cross-platform validation (Windows, macOS)
 
-## Installation:
+- **Install `.stormmap` files** to override local single-player game modes (Try Mode, Beginner Tutorial, Map Mechanic Tutorial, Veteran Tutorial) from:
+- [Try Mode 2.0 Releases](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0/releases/latest)
+- [Storm Map Generator](https://stormmap.jamiephan.net/) integrated window with automatic download interception
+- Local `.stormmap` / `.sc2map` files via **native Drag & Drop** or **native Rust file picker**
+- **Run maps directly** without overriding local map files (Windows, macOS)
+- **In-App Updates**: Built-in **Check for Updates** powered by Tauri v2 Updater and GitHub Releases
 
-Navigate to [Github Release](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/releases/latest), download and execute of the files:
+## Installation
 
-- `TryMode2.0Installer-{version}-win_x64.exe`
-  - A single executable to run the application. No Setup/Extraction needed.
-- `TryMode2.0Installer-{version}-win_x64.zip`
-  - A Compressed file for the application.
-- `TryMode2.0InstallerSetup-{version}-win_x64.exe`
-  - A Setup Installer for the application. It will show up on your Start Menu/Installed Programs/Uninstall, like most installed programs that ran though a Setup process.
+Download the artifact for your platform from [GitHub Releases](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/releases/latest):
 
-## Development:
+| Platform | Architecture      | Artifacts                                                                         |
+| -------- | ----------------- | --------------------------------------------------------------------------------- |
+| Windows  | `amd64` / `arm64` | `TryMode2.0Installer_<version>_windows_<arch>_setup.exe`, `.msi`, `_portable.zip` |
+| macOS    | `arm64` / `amd64` | `TryMode2.0Installer_<version>_macos_<arch>.dmg`, `.zip`                          |
+
+## Development
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) `>= 22.18` and [pnpm](https://pnpm.io/)
+- [Rust](https://rustup.rs/) `>= 1.94` (stable toolchain)
+- [Tauri v2 system prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS
+
+### Commands
 
 ```bash
-git clone https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer.git
-cd HeroesOfTheStorm_TryMode2.0Installer
-npm install
-npm start
-# This should launch a watch process and restart if any thing have changed
+pnpm install
+
+# Start Tauri v2 desktop app in dev mode (Vite+ HMR + Rust backend)
+pnpm tauri dev
+
+# Frontend checks (Vite+ Oxfmt, Oxlint, type-aware checks) & TypeScript 7 typecheck
+pnpm run check
+pnpm run typecheck
+
+# Frontend unit tests (Vitest)
+pnpm test
+
+# Rust checks & unit tests
+cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path src-tauri/Cargo.toml
+
+# Production build
+pnpm tauri build
 ```
 
-## Build: 
+## Releases & Signed Auto-Updates
+
+This repository uses [release-please](https://github.com/googleapis/release-please) and GitHub Actions (`.github/workflows/release.yml`) to automate versioning (`package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`), changelog generation, and multi-platform builds.
+
+To enable cryptographic in-app auto-updates via `tauri-plugin-updater`:
+
+1. Generate a signing keypair:
+
 ```bash
-npm run package
-# Then navigate to ./release/build
+pnpm exec tauri signer generate -w ~/.tauri/trymode2.key
 ```
 
-## TODOs:
+2. Add the following to GitHub Repository Settings → Secrets and variables → Actions:
 
- - [x] ([ALPHA](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/tree/ALPHA)) Overhaul the architecture (right now is just a quick draft)
- - [x] ([ALPHA](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/tree/ALPHA)) Make the UI more beautiful
- - [x] Allow to run the map directly without overriding local map
- - [x] Integrate [Storm Map Generator](https://stormmap.jamiephan.net/)
- - [x] Add a filter/search functionality for map list
- - [ ] Add Linux/MacOS Support and Binary Build
- - [x] Icon for the Installer. (For now is Heroes's Icon)
- - [x] Allows to use any `*.stormmap`
- - [ ] `*.stormmod` management (via `/mods`)
- - [ ] Allow to refresh map list
- - [ ] Allow to traverse map list versions
- - [ ] Allow to export and save the maps (including storm map generator) 
+- **Secret** `TAURI_SIGNING_PRIVATE_KEY`: contents of `~/.tauri/trymode2.key`
+- **Secret** `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: password used when generating the key (if any)
+- **Variable** `TAURI_UPDATER_PUBKEY`: contents of `~/.tauri/trymode2.key.pub`
 
+When these secrets are configured, release builds sign updater artifacts and upload `latest.json` to each GitHub Release. Without them, **Check for Updates** still compares versions against GitHub Releases and provides a direct download link.
 
-## Screenshots:
+## Screenshots
 
-### Main UI: 
+### Main UI
+
 ![Main UI](https://i.imgur.com/jIntFtH.png)
 
-### Try Mode 2.0 List:
+### Try Mode 2.0 List
+
 ![Map List](https://i.imgur.com/La7E3fb.png)
 
-### Storm Map Generator Launcher:
+### Storm Map Generator Launcher
+
 ![Storm Map Generator launcher](https://i.imgur.com/2lH8CaT.png)
