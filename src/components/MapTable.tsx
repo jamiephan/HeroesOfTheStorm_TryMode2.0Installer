@@ -108,7 +108,7 @@ export default function MapTable() {
           className="d-inline-flex align-items-center gap-1"
           onClick={() => void loadRelease()}
         >
-          <IconRefresh size={14} />
+          <IconRefresh size={16} />
           <span>Retry</span>
         </Button>
       </div>
@@ -149,7 +149,7 @@ export default function MapTable() {
                       id="install-local-map-dropdown"
                       className="d-inline-flex align-items-center gap-1"
                     >
-                      <IconFileUp size={14} />
+                      <IconFileUp size={16} />
                       <span>Install Local Map File</span>
                     </Dropdown.Toggle>
                     <Dropdown.Menu popperConfig={FIXED_POPPER_CONFIG} style={{ position: 'fixed' }}>
@@ -167,11 +167,22 @@ export default function MapTable() {
                     className="d-inline-flex align-items-center gap-1"
                     onClick={() => void loadRelease()}
                   >
-                    {isLoading ? (
-                      <Spinner animation="border" size="sm" role="status" />
-                    ) : (
-                      <IconRefresh size={14} />
-                    )}
+                    <span className="icon-swap" aria-hidden={!isLoading}>
+                      <span
+                        className={`icon-swap-item ${!isLoading ? 'icon-swap-item-active' : ''}`}
+                      >
+                        <IconRefresh size={16} />
+                      </span>
+                      <span
+                        className={`icon-swap-item ${isLoading ? 'icon-swap-item-active' : ''}`}
+                      >
+                        <Spinner
+                          animation="border"
+                          size="sm"
+                          role={isLoading ? 'status' : undefined}
+                        />
+                      </span>
+                    </span>
                     <span>{isLoading ? 'Refreshing...' : 'Refresh'}</span>
                   </Button>
                   <div className="ms-auto small text-body-secondary fw-normal">
@@ -222,7 +233,7 @@ export default function MapTable() {
                         className="d-inline-flex align-items-center gap-1"
                         onClick={() => void launchOnlineMap(asset.browser_download_url, prettyName)}
                       >
-                        <IconPlay size={14} />
+                        <IconPlay size={16} />
                         <span>Run</span>
                       </Button>
                     </td>
@@ -237,7 +248,7 @@ export default function MapTable() {
                             handleInstallOnline(slot, asset.browser_download_url, asset.name)
                           }
                         >
-                          <IconDownload size={14} />
+                          <IconDownload size={16} />
                           <span>Install</span>
                         </Button>
                       </td>

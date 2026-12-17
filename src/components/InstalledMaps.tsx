@@ -31,7 +31,7 @@ export default function InstalledMaps() {
                   className="d-inline-flex align-items-center gap-1"
                   onClick={() => void launchInstalledMap(slot.id)}
                 >
-                  <IconPlay size={14} />
+                  <IconPlay size={16} />
                   <span>Run</span>
                 </Button>
                 <Button
@@ -40,7 +40,7 @@ export default function InstalledMaps() {
                   className="d-inline-flex align-items-center gap-1"
                   onClick={() => void locateInstalledMap(slot.id)}
                 >
-                  <IconFolderOpen size={14} />
+                  <IconFolderOpen size={16} />
                   <span>Locate</span>
                 </Button>
                 <Button
@@ -64,7 +64,7 @@ export default function InstalledMaps() {
                     }
                   }}
                 >
-                  <IconTrash size={14} />
+                  <IconTrash size={16} />
                   <span>Delete</span>
                 </Button>
               </div>

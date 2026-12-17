@@ -72,7 +72,7 @@ export default function StormMapGenerator() {
                         }
                       }}
                     >
-                      <IconLaunch size={14} />
+                      <IconLaunch size={16} />
                       <span>Launch</span>
                     </Button>
                   ) : (
@@ -82,7 +82,7 @@ export default function StormMapGenerator() {
                       className="d-inline-flex align-items-center gap-1"
                       onClick={() => void closeStormMapGenerator(slot.id)}
                     >
-                      <IconClose size={14} />
+                      <IconClose size={16} />
                       <span>Force Close</span>
                     </Button>
                   )}

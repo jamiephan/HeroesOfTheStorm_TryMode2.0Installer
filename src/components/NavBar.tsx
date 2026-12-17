@@ -25,7 +25,7 @@ export default function NavBar() {
               openSettingsModal();
             }}
           >
-            <IconSettings size={20} />
+            <IconSettings size={20} strokeWidth={2} />
           </Button>
 
           <CloseAppButton className="btn-navbar-icon" />
