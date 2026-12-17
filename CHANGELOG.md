@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/compare/v2.0.0...v2.0.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* Fix release tag and CHANGELOG ([8c6883a](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/8c6883a5d96d6c4c67957dbb154a32a91fafffb2))
+
 ## [2.0.0](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/compare/v1.4.0...v2.0.0) (2026-12-17)
 
 
