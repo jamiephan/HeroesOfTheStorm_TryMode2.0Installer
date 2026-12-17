@@ -1,30 +1,29 @@
 # HeroesOfTheStorm_TryMode2.0Installer
 
-A fast, native cross-platform installer for [Heroes of the Storm - Try Mode 2.0](https://jamiephan.github.io/HeroesOfTheStorm_TryMode2.0/), built with **Tauri v2**, **Rust**, **Vite+**, **React 19**, **TypeScript 7**, and **Bootswatch (Vapor)**.
+[![Latest Release](https://img.shields.io/github/v/release/jamiephan/HeroesOfTheStorm_TryMode2.0Installer)](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/releases/latest)
+
+A fast, native installer for [Heroes of the Storm - Try Mode 2.0](https://jamiephan.github.io/HeroesOfTheStorm_TryMode2.0/), built with **Tauri v2**, **Rust**, **Vite+**, **React 19**, **TypeScript 7**, and **Bootswatch (Vapor)**.
 
 ## Features
 
-- **Automatic Heroes of the Storm Detection** (multi-tier Battle.net discovery in Rust):
-
-1.  Battle.net Agent HTTP REST API ([wowdev.wiki/Agent](https://wowdev.wiki/Agent)) with Win32 port mapping discovery (`Global\Battle.netHelperSvcPortObject`) & default port `1120`
-2.  Battle.net Agent `product.db` protobuf parser
-3.  Windows Uninstall Registry & `Battle.net.config` fallback
-4.  Standard OS install directory detection + cross-platform validation (Windows, macOS)
-
-- **Install `.stormmap` files** to override local single-player game modes (Try Mode, Beginner Tutorial, Map Mechanic Tutorial, Veteran Tutorial) from:
-- [Try Mode 2.0 Releases](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0/releases/latest)
-- [Storm Map Generator](https://stormmap.jamiephan.net/) integrated window with automatic download interception
-- Local `.stormmap` / `.sc2map` files via **native Drag & Drop** or **native Rust file picker**
-- **Run maps directly** without overriding local map files (Windows, macOS)
-- **In-App Updates**: Built-in **Check for Updates** powered by Tauri v2 Updater and GitHub Releases
+- **Automatic Heroes of the Storm Detection**: Multi-tier Battle.net discovery in Rust (Battle.net Agent REST API, `product.db` protobuf parser, Windows Uninstall Registry / `Battle.net.config`, and standard install paths).
+- **Install `.stormmap` / `.sc2map` files** to override local single-player game modes (Try Mode, Beginner Tutorial, Map Mechanic Tutorial, Veteran Tutorial) from:
+  - [Try Mode 2.0 Releases](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0/releases/latest)
+  - Integrated [Storm Map Generator](https://stormmap.jamiephan.net/) window with automatic download interception
+  - Local files via native Drag & Drop or file picker
+- **Run maps directly** without overriding local game mode files.
+- **In-App Updates**: Built-in **Check for Updates** powered by Tauri v2 Updater and GitHub Releases.
 
 ## Installation
 
-Download the artifact for your platform from [GitHub Releases](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/releases/latest):
+Download the latest release (`v2.1.0`) from [GitHub Releases](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/releases/latest):
 
-| Platform | Architecture      | Artifacts                                                                         |
-| -------- | ----------------- | --------------------------------------------------------------------------------- |
-| Windows  | `amd64` / `arm64` | `TryMode2.0Installer_<version>_windows_<arch>_setup.exe`, `.msi`, `_portable.zip` |
+| Platform | Architecture | Artifacts                                                                        |
+| -------- | ------------ | -------------------------------------------------------------------------------- |
+| Windows  | `amd64`      | `TryMode2.0Installer_<version>_windows_amd64_setup.exe`, `.msi`, `_portable.zip` |
+| Windows  | `arm64`      | `TryMode2.0Installer_<version>_windows_arm64_setup.exe`, `_portable.zip`         |
+
+> **Note:** macOS builds are currently disabled and will be enabled in a future release (see [v2.0.0 release notes](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/releases/tag/v2.0.0)).
 
 ## Development
 
@@ -32,7 +31,7 @@ Download the artifact for your platform from [GitHub Releases](https://github.co
 
 - [Node.js](https://nodejs.org/) `>= 22.18` and [pnpm](https://pnpm.io/)
 - [Rust](https://rustup.rs/) `>= 1.94` (stable toolchain)
-- [Tauri v2 system prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS
+- [Tauri v2 system prerequisites](https://v2.tauri.app/start/prerequisites/)
 
 ### Commands
 
@@ -40,27 +39,18 @@ Download the artifact for your platform from [GitHub Releases](https://github.co
 pnpm install
 
 # Start Tauri v2 desktop app in dev mode (Vite+ HMR + Rust backend)
-pnpm tauri dev
+pnpm run tauri:dev
 
-# Frontend checks (Vite+ Oxfmt, Oxlint, type-aware checks) & TypeScript 7 typecheck
-pnpm run check
-pnpm run typecheck
-
-# Frontend unit tests (Vitest)
-pnpm test
-
-# Rust checks & unit tests
-cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
-cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
-cargo test --manifest-path src-tauri/Cargo.toml
+# Run full verification suite (Vite+ check, TypeScript 7 typecheck, Vitest, rustfmt, clippy, cargo test)
+pnpm run verify
 
 # Production build
-pnpm tauri build
+pnpm run tauri:build
 ```
 
 ## Releases & Signed Auto-Updates
 
-This repository uses [release-please](https://github.com/googleapis/release-please) and GitHub Actions (`.github/workflows/release.yml`) to automate versioning (`package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`), changelog generation, and multi-platform builds.
+Releases are automated via [release-please](https://github.com/googleapis/release-please) and `.github/workflows/release.yml`, updating `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, and `CHANGELOG.md`.
 
 To enable cryptographic in-app auto-updates via `tauri-plugin-updater`:
 
@@ -70,24 +60,27 @@ To enable cryptographic in-app auto-updates via `tauri-plugin-updater`:
 pnpm exec tauri signer generate -w ~/.tauri/trymode2.key
 ```
 
-2. Add the following to GitHub Repository Settings → Secrets and variables → Actions:
+2. Configure GitHub Repository Settings → Secrets and variables → Actions:
+   - **Secret** `TAURI_SIGNING_PRIVATE_KEY`: contents of `~/.tauri/trymode2.key`
+   - **Secret** `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: key password (if set)
+   - **Variable** `TAURI_UPDATER_PUBKEY`: contents of `~/.tauri/trymode2.key.pub`
 
-- **Secret** `TAURI_SIGNING_PRIVATE_KEY`: contents of `~/.tauri/trymode2.key`
-- **Secret** `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: password used when generating the key (if any)
-- **Variable** `TAURI_UPDATER_PUBKEY`: contents of `~/.tauri/trymode2.key.pub`
-
-When these secrets are configured, release builds sign updater artifacts and upload `latest.json` to each GitHub Release. Without them, **Check for Updates** still compares versions against GitHub Releases and provides a direct download link.
+When configured, release builds sign updater artifacts and publish `latest.json`. Otherwise, **Check for Updates** still checks GitHub Releases and links to the download.
 
 ## Screenshots
 
 ### Main UI
 
-![Main UI](https://i.imgur.com/jIntFtH.png)
+![Main UI](https://i.imgur.com/rOwreB2.png)
 
-### Try Mode 2.0 List
+### Map Install List
 
-![Map List](https://i.imgur.com/La7E3fb.png)
+![Map List](https://i.imgur.com/rBhGb1B.png)
+
+### Settings
+
+![Settings](https://i.imgur.com/SW6zxlc.png)
 
 ### Storm Map Generator Launcher
 
-![Storm Map Generator launcher](https://i.imgur.com/2lH8CaT.png)
+![Storm Map Generator launcher](https://i.imgur.com/n40QmR8.png)
