@@ -71,7 +71,7 @@ When configured, release builds sign updater artifacts and publish `latest.json`
 
 ### Main UI
 
-![Main UI](https://i.imgur.com/rOwreB2.png)
+![Main UI](https://i.imgur.com/L2tJBsD.png)
 
 ### Map Install List
 
