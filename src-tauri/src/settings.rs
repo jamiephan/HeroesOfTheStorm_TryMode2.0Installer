@@ -1,6 +1,7 @@
 use crate::bnet::{validate_heroes_path, DetectionSource};
 use crate::maps::scan_installed_maps;
 use serde::{Deserialize, Serialize};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 const SETTINGS_FILE_NAME: &str = "settings.json";
@@ -88,9 +89,39 @@ pub fn save_settings(config_dir: &Path, settings: &AppSettings) -> Result<(), St
         .map_err(|e| format!("Failed to create config directory: {e}"))?;
     let json = serde_json::to_string_pretty(settings)
         .map_err(|e| format!("Failed to serialize settings: {e}"))?;
-    std::fs::write(settings_file_path(config_dir), json)
-        .map_err(|e| format!("Failed to write settings file: {e}"))?;
-    Ok(())
+
+    let target_path = settings_file_path(config_dir);
+    let temp_path = config_dir.join(format!(".settings.{}.tmp", uuid::Uuid::new_v4().simple()));
+
+    let write_result = (|| -> Result<(), String> {
+        let mut file = std::fs::File::create(&temp_path)
+            .map_err(|e| format!("Failed to create temporary settings file: {e}"))?;
+        file.write_all(json.as_bytes())
+            .map_err(|e| format!("Failed to write temporary settings file: {e}"))?;
+        file.sync_all()
+            .map_err(|e| format!("Failed to sync temporary settings file: {e}"))?;
+        drop(file);
+
+        if let Err(first_err) = std::fs::rename(&temp_path, &target_path) {
+            if cfg!(windows) && target_path.exists() {
+                std::fs::remove_file(&target_path)
+                    .map_err(|e| format!("Failed to replace existing settings file: {e}"))?;
+                std::fs::rename(&temp_path, &target_path)
+                    .map_err(|e| format!("Failed to rename temporary settings file: {e}"))?;
+            } else {
+                return Err(format!(
+                    "Failed to rename temporary settings file: {first_err}"
+                ));
+            }
+        }
+        Ok(())
+    })();
+
+    if write_result.is_err() {
+        let _ = std::fs::remove_file(&temp_path);
+    }
+
+    write_result
 }
 
 pub fn apply_patch(settings: &mut AppSettings, patch: SettingsPatch) {
@@ -242,5 +273,43 @@ mod tests {
         assert_eq!(settings.map_filter_text, "Cursed");
         assert!(settings.show_more_settings);
         assert!(!settings.show_confirm_deleted_map);
+    }
+
+    #[test]
+    fn overwrites_existing_settings_atomically_without_leaving_temp_files() {
+        let tmp = TempDir::new().unwrap();
+        let initial = AppSettings {
+            map_filter_text: "Initial".to_string(),
+            show_more_settings: false,
+            ..Default::default()
+        };
+        save_settings(tmp.path(), &initial).unwrap();
+
+        let updated = AppSettings {
+            map_filter_text: "Updated".to_string(),
+            show_more_settings: true,
+            ..Default::default()
+        };
+        save_settings(tmp.path(), &updated).unwrap();
+
+        let reloaded = load_settings(tmp.path());
+        assert_eq!(reloaded.map_filter_text, "Updated");
+        assert!(reloaded.show_more_settings);
+
+        let entries: Vec<String> = fs::read_dir(tmp.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().to_string())
+            .collect();
+        assert_eq!(entries, vec![SETTINGS_FILE_NAME.to_string()]);
+    }
+
+    #[test]
+    fn save_settings_returns_error_when_config_dir_is_a_regular_file() {
+        let tmp = TempDir::new().unwrap();
+        let file_as_dir = tmp.path().join("not-a-directory");
+        fs::write(&file_as_dir, b"occupied").unwrap();
+
+        let result = save_settings(&file_as_dir, &AppSettings::default());
+        assert!(result.is_err());
     }
 }

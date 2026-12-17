@@ -5,6 +5,7 @@ import {
   useEffect,
   useMemo,
   useReducer,
+  useRef,
   type ReactNode,
 } from 'react';
 import { tauriApi } from '../api/tauri';
@@ -180,6 +181,12 @@ export interface GlobalContextValue {
     message: string,
     options?: { withYesNo?: boolean; callback?: () => void },
   ) => void;
+  confirmIfSlotInstalled: (
+    slotId: string,
+    title: string,
+    message: string,
+    onConfirm: () => void,
+  ) => void;
   closeDialog: (runCallback: boolean) => void;
   updateSettings: (patch: SettingsPatch) => Promise<void>;
   pickHeroesFolder: () => Promise<void>;
@@ -213,6 +220,9 @@ function formatError(err: unknown): string {
 
 export function GlobalContextProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(globalReducer, initialGlobalState);
+  const settingsRequestSeqRef = useRef(0);
+  const settingsRef = useRef<AppSettings | null>(state.settings);
+  settingsRef.current = state.settings;
 
   const showDialog = useCallback(
     (title: string, message: string, options?: { withYesNo?: boolean; callback?: () => void }) => {
@@ -227,6 +237,18 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
       });
     },
     [],
+  );
+
+  const confirmIfSlotInstalled = useCallback(
+    (slotId: string, title: string, message: string, onConfirm: () => void) => {
+      const settings = settingsRef.current;
+      if (settings?.installedMaps.includes(slotId) && settings.showConfirmDeletedMap) {
+        showDialog(title, message, { withYesNo: true, callback: onConfirm });
+      } else {
+        onConfirm();
+      }
+    },
+    [showDialog],
   );
 
   const closeDialog = useCallback(
@@ -258,6 +280,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
 
     tauriApi
       .onSettingsUpdated((settings) => {
+        settingsRequestSeqRef.current += 1;
         dispatch({ type: 'SET_SETTINGS', settings });
       })
       .then((unlisten) => {
@@ -299,9 +322,12 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
 
   const updateSettings = useCallback(
     async (patch: SettingsPatch) => {
+      const requestSeq = ++settingsRequestSeqRef.current;
       try {
         const updated = await tauriApi.updateSettings(patch);
-        dispatch({ type: 'SET_SETTINGS', settings: updated });
+        if (requestSeq === settingsRequestSeqRef.current) {
+          dispatch({ type: 'SET_SETTINGS', settings: updated });
+        }
       } catch (err) {
         showDialog('Error', formatError(err));
       }
@@ -313,6 +339,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
     try {
       const updated = await tauriApi.pickHeroesFolder();
       if (updated) {
+        settingsRequestSeqRef.current += 1;
         dispatch({ type: 'SET_SETTINGS', settings: updated });
       }
     } catch (err) {
@@ -323,6 +350,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
   const redetectHeroesPath = useCallback(async () => {
     try {
       const res = await tauriApi.redetectHeroesPath();
+      settingsRequestSeqRef.current += 1;
       dispatch({ type: 'SET_SETTINGS', settings: res.settings });
       if (res.detection.path) {
         showDialog(
@@ -348,6 +376,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
       });
       try {
         const res = await tauriApi.installMapOnline(slot.id, downloadUrl, prettyName);
+        settingsRequestSeqRef.current += 1;
         dispatch({ type: 'SET_SETTINGS', settings: res.settings });
         showDialog('Map Installation Successful', res.message);
       } catch (err) {
@@ -363,6 +392,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
     async (slot: MapSlot, filePath: string) => {
       try {
         const res = await tauriApi.installMapLocal(slot.id, filePath);
+        settingsRequestSeqRef.current += 1;
         dispatch({ type: 'SET_SETTINGS', settings: res.settings });
         showDialog('Success', res.message);
       } catch (err) {
@@ -389,6 +419,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
     async (slotId: string) => {
       try {
         const res = await tauriApi.deleteMap(slotId);
+        settingsRequestSeqRef.current += 1;
         dispatch({ type: 'SET_SETTINGS', settings: res.settings });
         showDialog('Success', res.message);
       } catch (err) {
@@ -458,6 +489,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
       try {
         const updated = await tauriApi.openStormMapGenerator(slotId);
         if (updated) {
+          settingsRequestSeqRef.current += 1;
           dispatch({ type: 'SET_SETTINGS', settings: updated });
         }
       } catch (err) {
@@ -472,6 +504,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
       try {
         const updated = await tauriApi.closeStormMapGenerator(slotId);
         if (updated) {
+          settingsRequestSeqRef.current += 1;
           dispatch({ type: 'SET_SETTINGS', settings: updated });
         }
       } catch (err) {
@@ -520,6 +553,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
     () => ({
       state,
       showDialog,
+      confirmIfSlotInstalled,
       closeDialog,
       updateSettings,
       pickHeroesFolder,
@@ -545,6 +579,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
     [
       state,
       showDialog,
+      confirmIfSlotInstalled,
       closeDialog,
       updateSettings,
       pickHeroesFolder,

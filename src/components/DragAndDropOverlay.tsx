@@ -11,7 +11,7 @@ interface DragAndDropOverlayProps {
 }
 
 export default function DragAndDropOverlay({ enabled, children }: DragAndDropOverlayProps) {
-  const { state, showDialog, installMapFromFile } = useGlobalContext();
+  const { state, showDialog, confirmIfSlotInstalled, installMapFromFile } = useGlobalContext();
   const [isDragActive, setIsDragActive] = useState(false);
   const [hoveredSlotId, setHoveredSlotId] = useState<string | null>(null);
   const slotRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -48,24 +48,28 @@ export default function DragAndDropOverlay({ enabled, children }: DragAndDropOve
       }
 
       const fileName = extractFileName(filePath);
-      const settings = state.settings;
-      if (settings?.installedMaps.includes(slot.id) && settings.showConfirmDeletedMap) {
-        showDialog(
-          `Override ${fileName} to ${slot.name}?`,
-          `Are you sure you want to install ${fileName} to ${slot.name}? This will override the existing installed custom map.`,
-          {
-            withYesNo: true,
-            callback: () => {
-              void installMapFromFile(slot, filePath);
-            },
-          },
-        );
-      } else {
-        void installMapFromFile(slot, filePath);
-      }
+      confirmIfSlotInstalled(
+        slot.id,
+        `Override ${fileName} to ${slot.name}?`,
+        `Are you sure you want to install ${fileName} to ${slot.name}? This will override the existing installed custom map.`,
+        () => {
+          void installMapFromFile(slot, filePath);
+        },
+      );
     },
-    [installMapFromFile, showDialog, state.settings],
+    [confirmIfSlotInstalled, installMapFromFile, showDialog],
   );
+
+  const mapSlotsRef = useRef(state.mapSlots);
+  const handleDropOnSlotRef = useRef(handleDropOnSlot);
+
+  useEffect(() => {
+    mapSlotsRef.current = state.mapSlots;
+  }, [state.mapSlots]);
+
+  useEffect(() => {
+    handleDropOnSlotRef.current = handleDropOnSlot;
+  }, [handleDropOnSlot]);
 
   useEffect(() => {
     if (!enabled) {
@@ -93,9 +97,9 @@ export default function DragAndDropOverlay({ enabled, children }: DragAndDropOve
             setIsDragActive(false);
             setHoveredSlotId(null);
             if (targetId) {
-              const targetSlot = state.mapSlots.find((s) => s.id === targetId);
+              const targetSlot = mapSlotsRef.current.find((s) => s.id === targetId);
               if (targetSlot) {
-                handleDropOnSlot(payload.paths, targetSlot);
+                handleDropOnSlotRef.current(payload.paths, targetSlot);
               }
             }
           } else {
@@ -116,7 +120,7 @@ export default function DragAndDropOverlay({ enabled, children }: DragAndDropOve
       cancelled = true;
       unlisten?.();
     };
-  }, [enabled, findSlotAtPosition, handleDropOnSlot, state.mapSlots]);
+  }, [enabled, findSlotAtPosition]);
 
   return (
     <div>

@@ -4,8 +4,13 @@ import ExternalLink from './shared/ExternalLink';
 import { IconClose, IconLaunch } from './shared/Icons';
 
 export default function StormMapGenerator() {
-  const { state, showDialog, updateSettings, openStormMapGenerator, closeStormMapGenerator } =
-    useGlobalContext();
+  const {
+    state,
+    confirmIfSlotInstalled,
+    updateSettings,
+    openStormMapGenerator,
+    closeStormMapGenerator,
+  } = useGlobalContext();
 
   const settings = state.settings;
   if (!settings) return null;
@@ -57,19 +62,12 @@ export default function StormMapGenerator() {
                       size="sm"
                       className="d-inline-flex align-items-center gap-1"
                       onClick={() => {
-                        const launch = () => void openStormMapGenerator(slot.id);
-                        if (
-                          settings.installedMaps.includes(slot.id) &&
-                          settings.showConfirmDeletedMap
-                        ) {
-                          showDialog(
-                            `Confirm override custom ${slot.name}?`,
-                            `Seems you have a custom ${slot.name} map. Launching Storm Map Generator and generating a map file will override the existing one. Do you wish to continue?`,
-                            { withYesNo: true, callback: launch },
-                          );
-                        } else {
-                          launch();
-                        }
+                        confirmIfSlotInstalled(
+                          slot.id,
+                          `Confirm override custom ${slot.name}?`,
+                          `Seems you have a custom ${slot.name} map. Launching Storm Map Generator and generating a map file will override the existing one. Do you wish to continue?`,
+                          () => void openStormMapGenerator(slot.id),
+                        );
                       }}
                     >
                       <IconLaunch size={16} />

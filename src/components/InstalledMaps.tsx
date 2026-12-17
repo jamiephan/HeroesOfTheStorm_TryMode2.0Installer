@@ -3,8 +3,13 @@ import { useGlobalContext } from '../context/GlobalContext';
 import { IconFolderOpen, IconPlay, IconTrash } from './shared/Icons';
 
 export default function InstalledMaps() {
-  const { state, showDialog, deleteInstalledMap, locateInstalledMap, launchInstalledMap } =
-    useGlobalContext();
+  const {
+    state,
+    confirmIfSlotInstalled,
+    deleteInstalledMap,
+    locateInstalledMap,
+    launchInstalledMap,
+  } = useGlobalContext();
 
   const settings = state.settings;
   if (!settings) return null;
@@ -48,20 +53,14 @@ export default function InstalledMaps() {
                   size="sm"
                   className="d-inline-flex align-items-center gap-1"
                   onClick={() => {
-                    if (settings.showConfirmDeletedMap) {
-                      showDialog(
-                        `Confirm delete custom ${slot.name}?`,
-                        `Are you sure you want to delete the custom installed ${slot.name}? This will revert to the default in-game map.`,
-                        {
-                          withYesNo: true,
-                          callback: () => {
-                            void deleteInstalledMap(slot.id);
-                          },
-                        },
-                      );
-                    } else {
-                      void deleteInstalledMap(slot.id);
-                    }
+                    confirmIfSlotInstalled(
+                      slot.id,
+                      `Confirm delete custom ${slot.name}?`,
+                      `Are you sure you want to delete the custom installed ${slot.name}? This will revert to the default in-game map.`,
+                      () => {
+                        void deleteInstalledMap(slot.id);
+                      },
+                    );
                   }}
                 >
                   <IconTrash size={16} />

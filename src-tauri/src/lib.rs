@@ -7,9 +7,9 @@ pub mod updater;
 
 use crate::bnet::detect_heroes_path;
 use crate::settings::{load_settings, save_settings, validate_and_sync_settings, AppSettings};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::{AppHandle, Manager, RunEvent};
+use tauri::{AppHandle, Emitter, Manager, RunEvent};
 
 pub struct AppState {
     pub settings: Mutex<AppSettings>,
@@ -24,16 +24,39 @@ impl AppState {
         }
     }
 
-    pub fn refresh_and_persist(&self, app: &AppHandle) -> Result<AppSettings, String> {
+    pub fn refresh_and_persist_to_dir(&self, config_dir: &Path) -> Result<AppSettings, String> {
         let mut settings = self.settings.lock().map_err(|e| e.to_string())?;
         validate_and_sync_settings(&mut settings);
-        let snapshot = settings.clone();
-        drop(settings);
+        save_settings(config_dir, &settings)?;
+        Ok(settings.clone())
+    }
 
-        if let Ok(config_dir) = app.path().app_config_dir() {
-            let _ = save_settings(&config_dir, &snapshot);
+    pub fn refresh_and_persist(&self, app: &AppHandle) -> Result<AppSettings, String> {
+        let config_dir = app
+            .path()
+            .app_config_dir()
+            .map_err(|e| format!("Failed to resolve application config directory: {e}"))?;
+        self.refresh_and_persist_to_dir(&config_dir)
+    }
+
+    pub fn apply_detected_path_if_unset(
+        &self,
+        config_dir: &Path,
+        path: String,
+        source: Option<crate::bnet::DetectionSource>,
+    ) -> Result<Option<AppSettings>, String> {
+        let mut settings = self.settings.lock().map_err(|e| e.to_string())?;
+        if settings.heroes_path.is_some() {
+            return Ok(None);
         }
-        Ok(snapshot)
+        settings.heroes_path = Some(path);
+        settings.heroes_path_source = source;
+        validate_and_sync_settings(&mut settings);
+        if settings.heroes_path.is_none() {
+            return Ok(None);
+        }
+        save_settings(config_dir, &settings)?;
+        Ok(Some(settings.clone()))
     }
 
     pub fn require_heroes_path(&self) -> Result<String, String> {
@@ -76,17 +99,33 @@ pub fn run() {
             let mut initial = load_settings(&config_dir);
             validate_and_sync_settings(&mut initial);
 
-            if initial.heroes_path.is_none() {
-                let detected = tauri::async_runtime::block_on(detect_heroes_path());
-                if let Some(path) = detected.path {
-                    initial.heroes_path = Some(path);
-                    initial.heroes_path_source = detected.source;
-                    validate_and_sync_settings(&mut initial);
-                }
+            let should_detect = initial.heroes_path.is_none();
+
+            if let Err(err) = save_settings(&config_dir, &initial) {
+                eprintln!("Warning: failed to persist initial settings: {err}");
+            }
+            app.manage(AppState::new(initial));
+
+            if should_detect {
+                let app_handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    let detected = detect_heroes_path().await;
+                    if let Some(path) = detected.path {
+                        if let Ok(config_dir) = app_handle.path().app_config_dir() {
+                            if let Some(state) = app_handle.try_state::<AppState>() {
+                                if let Ok(Some(updated)) = state.apply_detected_path_if_unset(
+                                    &config_dir,
+                                    path,
+                                    detected.source,
+                                ) {
+                                    let _ = app_handle.emit("settings-updated", updated);
+                                }
+                            }
+                        }
+                    }
+                });
             }
 
-            let _ = save_settings(&config_dir, &initial);
-            app.manage(AppState::new(initial));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -122,4 +161,209 @@ pub fn run() {
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use tempfile::TempDir;
+
+    #[test]
+    fn refresh_and_persist_to_dir_persists_validated_state() {
+        let tmp = TempDir::new().unwrap();
+        let config_dir = tmp.path().join("config");
+        let invalid_heroes_dir = tmp.path().join("NotHeroes");
+        fs::create_dir_all(&invalid_heroes_dir).unwrap();
+
+        let state = AppState::new(AppSettings {
+            heroes_path: Some(invalid_heroes_dir.to_string_lossy().to_string()),
+            map_filter_text: "Cursed".to_string(),
+            show_more_settings: true,
+            ..Default::default()
+        });
+
+        let snapshot = state.refresh_and_persist_to_dir(&config_dir).unwrap();
+        assert!(snapshot.heroes_path.is_none());
+        assert_eq!(snapshot.map_filter_text, "Cursed");
+        assert!(snapshot.show_more_settings);
+
+        let reloaded = load_settings(&config_dir);
+        assert!(reloaded.heroes_path.is_none());
+        assert_eq!(reloaded.map_filter_text, "Cursed");
+        assert!(reloaded.show_more_settings);
+    }
+
+    #[test]
+    fn refresh_and_persist_to_dir_returns_error_when_config_dir_is_a_regular_file() {
+        let tmp = TempDir::new().unwrap();
+        let file_as_dir = tmp.path().join("not-a-directory");
+        fs::write(&file_as_dir, b"occupied").unwrap();
+
+        let state = AppState::new(AppSettings::default());
+        let result = state.refresh_and_persist_to_dir(&file_as_dir);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn require_heroes_path_returns_err_when_unconfigured_and_ok_when_set() {
+        let state = AppState::new(AppSettings::default());
+        assert!(state.require_heroes_path().is_err());
+
+        {
+            let mut settings = state.settings.lock().unwrap();
+            settings.heroes_path = Some("C:\\Program Files\\Heroes of the Storm".to_string());
+        }
+
+        assert_eq!(
+            state.require_heroes_path().unwrap(),
+            "C:\\Program Files\\Heroes of the Storm"
+        );
+    }
+
+    #[test]
+    fn track_and_cleanup_temp_maps_removes_files_and_clears_list() {
+        let tmp = TempDir::new().unwrap();
+        let temp_a = tmp.path().join("temp_a.stormmap");
+        let temp_b = tmp.path().join("temp_b.stormmap");
+        let missing = tmp.path().join("already_deleted.stormmap");
+
+        fs::write(&temp_a, b"map-a").unwrap();
+        fs::write(&temp_b, b"map-b").unwrap();
+
+        let state = AppState::new(AppSettings::default());
+        state.track_temp_map(temp_a.clone());
+        state.track_temp_map(temp_b.clone());
+        state.track_temp_map(missing.clone());
+
+        assert_eq!(state.temp_maps.lock().unwrap().len(), 3);
+
+        state.cleanup_temp_maps();
+
+        assert!(!temp_a.exists());
+        assert!(!temp_b.exists());
+        assert!(state.temp_maps.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn apply_patch_and_refresh_and_persist_to_dir_persists_and_scans_installed_maps() {
+        let tmp = TempDir::new().unwrap();
+        let config_dir = tmp.path().join("config");
+        let heroes_dir = tmp.path().join("Heroes of the Storm");
+
+        fs::create_dir_all(heroes_dir.join("HeroesData")).unwrap();
+        fs::create_dir_all(heroes_dir.join("Versions")).unwrap();
+        fs::create_dir_all(heroes_dir.join("Support")).unwrap();
+        fs::write(heroes_dir.join(".build.info"), b"Branch!STRING:0\n").unwrap();
+
+        let trymode_slot = crate::maps::find_map_slot("trymode").unwrap();
+        let trymode_path = crate::maps::resolve_map_target_path(&heroes_dir, &trymode_slot);
+        fs::create_dir_all(trymode_path.parent().unwrap()).unwrap();
+        fs::write(&trymode_path, b"trymode-map").unwrap();
+
+        let state = AppState::new(AppSettings {
+            heroes_path: Some(heroes_dir.to_string_lossy().to_string()),
+            ..Default::default()
+        });
+
+        {
+            let mut settings = state.settings.lock().unwrap();
+            crate::settings::apply_patch(
+                &mut settings,
+                crate::settings::SettingsPatch {
+                    show_more_settings: Some(true),
+                    map_filter_text: Some("Try".to_string()),
+                    show_confirm_deleted_map: Some(false),
+                    ..Default::default()
+                },
+            );
+        }
+
+        let updated = state.refresh_and_persist_to_dir(&config_dir).unwrap();
+        assert!(updated.show_more_settings);
+        assert_eq!(updated.map_filter_text, "Try");
+        assert!(!updated.show_confirm_deleted_map);
+        assert_eq!(updated.installed_maps, vec!["trymode".to_string()]);
+
+        let reloaded = load_settings(&config_dir);
+        assert!(reloaded.show_more_settings);
+        assert_eq!(reloaded.map_filter_text, "Try");
+        assert!(!reloaded.show_confirm_deleted_map);
+        assert_eq!(reloaded.installed_maps, vec!["trymode".to_string()]);
+    }
+
+    #[test]
+    fn apply_detected_path_if_unset_sets_and_persists_valid_detected_path() {
+        let tmp = TempDir::new().unwrap();
+        let config_dir = tmp.path().join("config");
+        let heroes_dir = tmp.path().join("Heroes of the Storm");
+
+        fs::create_dir_all(heroes_dir.join("HeroesData")).unwrap();
+        fs::create_dir_all(heroes_dir.join("Versions")).unwrap();
+        fs::create_dir_all(heroes_dir.join("Support")).unwrap();
+        fs::write(heroes_dir.join(".build.info"), b"Branch!STRING:0\n").unwrap();
+
+        let heroes_path = heroes_dir.to_string_lossy().to_string();
+        let state = AppState::new(AppSettings::default());
+
+        let updated = state
+            .apply_detected_path_if_unset(
+                &config_dir,
+                heroes_path.clone(),
+                Some(crate::bnet::DetectionSource::AgentApi),
+            )
+            .unwrap()
+            .expect("expected detected path to be applied");
+
+        assert_eq!(updated.heroes_path.as_deref(), Some(heroes_path.as_str()));
+        assert_eq!(
+            updated.heroes_path_source,
+            Some(crate::bnet::DetectionSource::AgentApi)
+        );
+
+        let reloaded = load_settings(&config_dir);
+        assert_eq!(reloaded.heroes_path.as_deref(), Some(heroes_path.as_str()));
+        assert_eq!(
+            reloaded.heroes_path_source,
+            Some(crate::bnet::DetectionSource::AgentApi)
+        );
+    }
+
+    #[test]
+    fn apply_detected_path_if_unset_does_not_overwrite_existing_heroes_path() {
+        let tmp = TempDir::new().unwrap();
+        let config_dir = tmp.path().join("config");
+        let user_heroes_dir = tmp.path().join("User Heroes");
+        let detected_heroes_dir = tmp.path().join("Detected Heroes");
+
+        for dir in [&user_heroes_dir, &detected_heroes_dir] {
+            fs::create_dir_all(dir.join("HeroesData")).unwrap();
+            fs::create_dir_all(dir.join("Versions")).unwrap();
+            fs::create_dir_all(dir.join("Support")).unwrap();
+            fs::write(dir.join(".build.info"), b"Branch!STRING:0\n").unwrap();
+        }
+
+        let user_path = user_heroes_dir.to_string_lossy().to_string();
+        let detected_path = detected_heroes_dir.to_string_lossy().to_string();
+
+        let state = AppState::new(AppSettings {
+            heroes_path: Some(user_path.clone()),
+            heroes_path_source: None,
+            ..Default::default()
+        });
+
+        let result = state
+            .apply_detected_path_if_unset(
+                &config_dir,
+                detected_path,
+                Some(crate::bnet::DetectionSource::DefaultPath),
+            )
+            .unwrap();
+
+        assert!(result.is_none());
+
+        let settings = state.settings.lock().unwrap();
+        assert_eq!(settings.heroes_path.as_deref(), Some(user_path.as_str()));
+        assert!(settings.heroes_path_source.is_none());
+    }
 }
