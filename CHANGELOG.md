@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.1.0](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/compare/v2.0.1...v2.1.0) (2026-12-17)
+
+
+### Features
+
+* general enhancements, UI style update, and bundle publisher ([#24](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/issues/24)) ([b6b5cab](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/b6b5cabd41874b6d4cf2340f529a22d03e177231))
+
+
+### Bug Fixes
+
+* Update title to GitHub release for Try Mode 2.0 Installer to follow convention ([faa0e6f](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/faa0e6f62aa42604e7657fbd5f78950110594db5))
+
 ## [2.0.1](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/compare/v2.0.0...v2.0.1) (2026-12-17)
 
 
