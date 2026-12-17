@@ -68,7 +68,7 @@ export default function Config() {
             className="d-inline-flex align-items-center gap-1"
             onClick={() => void pickHeroesFolder()}
           >
-            <IconFolderOpen size={14} />
+            <IconFolderOpen size={16} />
             <span>Browse</span>
           </Button>
           <Button
@@ -77,7 +77,7 @@ export default function Config() {
             className="d-inline-flex align-items-center gap-1"
             onClick={() => void redetectHeroesPath()}
           >
-            <IconRefresh size={14} />
+            <IconRefresh size={16} />
             <span>Auto-Detect</span>
           </Button>
           {settings?.heroesPath && (
@@ -87,7 +87,7 @@ export default function Config() {
               className="d-inline-flex align-items-center gap-1"
               path={settings.heroesPath}
             >
-              <IconLaunch size={14} />
+              <IconLaunch size={16} />
               <span>Open Folder</span>
             </OpenFolderButton>
           )}

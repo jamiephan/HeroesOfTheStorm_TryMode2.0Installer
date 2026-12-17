@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Badge, Button, Dropdown, Form, Spinner, Table } from 'react-bootstrap';
 import { tauriApi } from '../api/tauri';
 import { useGlobalContext } from '../context/GlobalContext';
@@ -15,11 +15,12 @@ import ExternalLink from './shared/ExternalLink';
 import { IconDownload, IconFileUp, IconPlay, IconRefresh } from './shared/Icons';
 
 const FIXED_POPPER_CONFIG = { strategy: 'fixed' as const };
+const FILTER_DEBOUNCE_MS = 300;
 
 export default function MapTable() {
   const {
     state,
-    showDialog,
+    confirmIfSlotInstalled,
     updateSettings,
     installMapOnline,
     pickAndInstallMapFile,
@@ -31,6 +32,8 @@ export default function MapTable() {
   const [release, setRelease] = useState<TryModeRelease | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [filterText, setFilterText] = useState(settings?.mapFilterText ?? '');
+  const lastPersistedFilterRef = useRef(settings?.mapFilterText ?? '');
+  const filterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadRelease = useCallback(async () => {
     setIsLoading(true);
@@ -49,9 +52,37 @@ export default function MapTable() {
     void loadRelease();
   }, [loadRelease]);
 
+  useEffect(() => {
+    return () => {
+      if (filterTimerRef.current !== null) {
+        clearTimeout(filterTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleFilterChange = (nextValue: string) => {
     setFilterText(nextValue);
-    void updateSettings({ mapFilterText: nextValue });
+    if (filterTimerRef.current !== null) {
+      clearTimeout(filterTimerRef.current);
+    }
+    filterTimerRef.current = setTimeout(() => {
+      filterTimerRef.current = null;
+      if (nextValue !== lastPersistedFilterRef.current) {
+        lastPersistedFilterRef.current = nextValue;
+        void updateSettings({ mapFilterText: nextValue });
+      }
+    }, FILTER_DEBOUNCE_MS);
+  };
+
+  const handleFilterBlur = () => {
+    if (filterTimerRef.current !== null) {
+      clearTimeout(filterTimerRef.current);
+      filterTimerRef.current = null;
+    }
+    if (filterText !== lastPersistedFilterRef.current) {
+      lastPersistedFilterRef.current = filterText;
+      void updateSettings({ mapFilterText: filterText });
+    }
   };
 
   const filteredAssets = useMemo(
@@ -61,30 +92,21 @@ export default function MapTable() {
 
   const handleInstallOnline = (slot: MapSlot, downloadUrl: string, assetName: string) => {
     const prettyName = formatMapPrettyName(assetName);
-    const runInstall = () => void installMapOnline(slot, downloadUrl, prettyName);
-
-    if (settings?.installedMaps.includes(slot.id) && settings.showConfirmDeletedMap) {
-      showDialog(
-        `Confirm override custom ${slot.name}?`,
-        `Are you sure you want to override the custom installed ${slot.name}?`,
-        { withYesNo: true, callback: runInstall },
-      );
-    } else {
-      runInstall();
-    }
+    confirmIfSlotInstalled(
+      slot.id,
+      `Confirm override custom ${slot.name}?`,
+      `Are you sure you want to override the custom installed ${slot.name}?`,
+      () => void installMapOnline(slot, downloadUrl, prettyName),
+    );
   };
 
   const handlePickLocalFile = (slot: MapSlot) => {
-    const runPick = () => void pickAndInstallMapFile(slot);
-    if (settings?.installedMaps.includes(slot.id) && settings.showConfirmDeletedMap) {
-      showDialog(
-        `Confirm override custom ${slot.name}?`,
-        `Are you sure you want to override the custom installed ${slot.name} with a local map file?`,
-        { withYesNo: true, callback: runPick },
-      );
-    } else {
-      runPick();
-    }
+    confirmIfSlotInstalled(
+      slot.id,
+      `Confirm override custom ${slot.name}?`,
+      `Are you sure you want to override the custom installed ${slot.name} with a local map file?`,
+      () => void pickAndInstallMapFile(slot),
+    );
   };
 
   const totalColumns = 2 + state.mapSlots.length;
@@ -108,7 +130,7 @@ export default function MapTable() {
           className="d-inline-flex align-items-center gap-1"
           onClick={() => void loadRelease()}
         >
-          <IconRefresh size={14} />
+          <IconRefresh size={16} />
           <span>Retry</span>
         </Button>
       </div>
@@ -140,6 +162,7 @@ export default function MapTable() {
                       aria-label="Filter maps"
                       value={filterText}
                       onChange={(e) => handleFilterChange(e.target.value)}
+                      onBlur={handleFilterBlur}
                     />
                   </div>
                   <Dropdown>
@@ -149,7 +172,7 @@ export default function MapTable() {
                       id="install-local-map-dropdown"
                       className="d-inline-flex align-items-center gap-1"
                     >
-                      <IconFileUp size={14} />
+                      <IconFileUp size={16} />
                       <span>Install Local Map File</span>
                     </Dropdown.Toggle>
                     <Dropdown.Menu popperConfig={FIXED_POPPER_CONFIG} style={{ position: 'fixed' }}>
@@ -167,11 +190,22 @@ export default function MapTable() {
                     className="d-inline-flex align-items-center gap-1"
                     onClick={() => void loadRelease()}
                   >
-                    {isLoading ? (
-                      <Spinner animation="border" size="sm" role="status" />
-                    ) : (
-                      <IconRefresh size={14} />
-                    )}
+                    <span className="icon-swap" aria-hidden={!isLoading}>
+                      <span
+                        className={`icon-swap-item ${!isLoading ? 'icon-swap-item-active' : ''}`}
+                      >
+                        <IconRefresh size={16} />
+                      </span>
+                      <span
+                        className={`icon-swap-item ${isLoading ? 'icon-swap-item-active' : ''}`}
+                      >
+                        <Spinner
+                          animation="border"
+                          size="sm"
+                          role={isLoading ? 'status' : undefined}
+                        />
+                      </span>
+                    </span>
                     <span>{isLoading ? 'Refreshing...' : 'Refresh'}</span>
                   </Button>
                   <div className="ms-auto small text-body-secondary fw-normal">
@@ -222,7 +256,7 @@ export default function MapTable() {
                         className="d-inline-flex align-items-center gap-1"
                         onClick={() => void launchOnlineMap(asset.browser_download_url, prettyName)}
                       >
-                        <IconPlay size={14} />
+                        <IconPlay size={16} />
                         <span>Run</span>
                       </Button>
                     </td>
@@ -237,7 +271,7 @@ export default function MapTable() {
                             handleInstallOnline(slot, asset.browser_download_url, asset.name)
                           }
                         >
-                          <IconDownload size={14} />
+                          <IconDownload size={16} />
                           <span>Install</span>
                         </Button>
                       </td>

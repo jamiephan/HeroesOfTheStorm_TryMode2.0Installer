@@ -38,7 +38,7 @@ export default function Main() {
                 className="d-inline-flex align-items-center gap-1"
                 onClick={openSettingsModal}
               >
-                <IconSettings size={14} />
+                <IconSettings size={16} />
                 <span>Open Settings</span>
               </Button>
               <Button
@@ -47,7 +47,7 @@ export default function Main() {
                 className="d-inline-flex align-items-center gap-1"
                 onClick={() => void pickHeroesFolder()}
               >
-                <IconFolderOpen size={14} />
+                <IconFolderOpen size={16} />
                 <span>Select Folder</span>
               </Button>
               <Button
@@ -56,7 +56,7 @@ export default function Main() {
                 className="d-inline-flex align-items-center gap-1"
                 onClick={() => void redetectHeroesPath()}
               >
-                <IconRefresh size={14} />
+                <IconRefresh size={16} />
                 <span>Auto-Detect</span>
               </Button>
             </div>
