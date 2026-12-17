@@ -1,6 +1,5 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
-  "bootstrap-sha": "3486443b0fc3a6388affb0627ac4403197fb8b96",
   "packages": {
     ".": {
       "release-type": "node",
@@ -11,6 +10,7 @@
       "bump-minor-pre-major": false,
       "bump-patch-for-minor-pre-major": false,
       "draft": true,
+      "force-tag-creation": true,
       "prerelease": false,
       "extra-files": [
         {
