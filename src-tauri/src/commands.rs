@@ -9,10 +9,48 @@ use crate::stormmap_generator::{close_generator_window, open_generator_window};
 use crate::updater::{check_for_update, download_and_install_update, UpdateCheckResult};
 use crate::AppState;
 use serde::Serialize;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
+
+fn validate_external_url(url: &str) -> Result<(), String> {
+    if !(url.starts_with("https://") || url.starts_with("http://")) {
+        return Err("Only HTTP(S) URLs can be opened externally.".to_string());
+    }
+    Ok(())
+}
+
+fn validate_folder_path_input(path: &str) -> Result<(), String> {
+    if path.trim().is_empty() {
+        return Err("Invalid folder path.".to_string());
+    }
+    Ok(())
+}
+
+fn apply_selected_heroes_folder(
+    settings: &mut AppSettings,
+    selected_path: &Path,
+) -> Result<(), String> {
+    let selected_str = selected_path.to_string_lossy().to_string();
+    if !settings.skip_heroes_path_check && !validate_heroes_path(selected_path) {
+        return Err(format!(
+            "\"{selected_str}\" is not a valid Heroes of the Storm installation folder. Please select another folder. If you believe this is the correct folder, please set \"skipHeroesPathCheck\" to \"true\"."
+        ));
+    }
+    settings.heroes_path = Some(selected_str);
+    settings.heroes_path_source = None;
+    Ok(())
+}
+
+fn resolve_existing_installed_map(heroes_path: &Path, slot_id: &str) -> Result<PathBuf, String> {
+    let slot = find_map_slot(slot_id).ok_or_else(|| format!("Unknown map slot: {slot_id}"))?;
+    let target = resolve_map_target_path(heroes_path, &slot);
+    if !target.is_file() {
+        return Err(format!("Map file does not exist at {}", target.display()));
+    }
+    Ok(target)
+}
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -99,17 +137,10 @@ pub async fn pick_heroes_folder(
     let selected_path = file_path
         .into_path()
         .map_err(|e| format!("Selected path is not a valid filesystem path: {e}"))?;
-    let selected_str = selected_path.to_string_lossy().to_string();
 
     {
         let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
-        if !settings.skip_heroes_path_check && !validate_heroes_path(&selected_path) {
-            return Err(format!(
-                "\"{selected_str}\" is not a valid Heroes of the Storm installation folder. Please select another folder. If you believe this is the correct folder, please set \"skipHeroesPathCheck\" to \"true\"."
-            ));
-        }
-        settings.heroes_path = Some(selected_str);
-        settings.heroes_path_source = None;
+        apply_selected_heroes_folder(&mut settings, &selected_path)?;
     }
 
     let updated = state.refresh_and_persist(&app)?;
@@ -200,11 +231,7 @@ pub fn locate_installed_map(
     slot_id: String,
 ) -> Result<(), String> {
     let heroes_path = state.require_heroes_path()?;
-    let slot = find_map_slot(&slot_id).ok_or_else(|| format!("Unknown map slot: {slot_id}"))?;
-    let target = resolve_map_target_path(Path::new(&heroes_path), &slot);
-    if !target.is_file() {
-        return Err(format!("Map file does not exist at {}", target.display()));
-    }
+    let target = resolve_existing_installed_map(Path::new(&heroes_path), &slot_id)?;
     app.opener()
         .reveal_item_in_dir(&target)
         .map_err(|e| format!("Failed to locate file in file explorer: {e}"))
@@ -231,9 +258,7 @@ pub async fn launch_online_map(
 
 #[tauri::command]
 pub fn open_folder(app: AppHandle, path: String) -> Result<(), String> {
-    if path.trim().is_empty() {
-        return Err("Invalid folder path.".to_string());
-    }
+    validate_folder_path_input(&path)?;
     app.opener()
         .open_path(path, None::<&str>)
         .map_err(|e| format!("Failed to open folder: {e}"))
@@ -241,9 +266,7 @@ pub fn open_folder(app: AppHandle, path: String) -> Result<(), String> {
 
 #[tauri::command]
 pub fn open_external_url(app: AppHandle, url: String) -> Result<(), String> {
-    if !(url.starts_with("https://") || url.starts_with("http://")) {
-        return Err("Only HTTP(S) URLs can be opened externally.".to_string());
-    }
+    validate_external_url(&url)?;
     app.opener()
         .open_url(url, None::<&str>)
         .map_err(|e| format!("Failed to open URL: {e}"))
@@ -283,4 +306,153 @@ pub async fn install_app_update(app: AppHandle) -> Result<(), String> {
 pub fn close_app(app: AppHandle, state: State<'_, AppState>) {
     state.cleanup_temp_maps();
     app.exit(0);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::bnet::DetectionSource;
+    use std::fs;
+    use tempfile::TempDir;
+
+    fn create_valid_heroes_dir(root: &Path) {
+        fs::create_dir_all(root.join("HeroesData")).unwrap();
+        fs::create_dir_all(root.join("Versions")).unwrap();
+        fs::create_dir_all(root.join("Support")).unwrap();
+        fs::write(root.join(".build.info"), b"Branch!STRING:0\n").unwrap();
+    }
+
+    #[test]
+    fn validate_external_url_allows_only_http_and_https() {
+        assert!(validate_external_url("https://github.com/jamiephan").is_ok());
+        assert!(validate_external_url("http://localhost:8080").is_ok());
+
+        for invalid in [
+            "javascript:alert(1)",
+            "file:///C:/Windows/System32",
+            "mailto:user@example.com",
+            "",
+            "   ",
+            "ftp://example.com/map.stormmap",
+        ] {
+            assert!(
+                validate_external_url(invalid).is_err(),
+                "expected error for URL: {invalid}"
+            );
+        }
+    }
+
+    #[test]
+    fn validate_folder_path_input_rejects_empty_and_whitespace() {
+        assert!(validate_folder_path_input("C:\\Program Files\\Heroes of the Storm").is_ok());
+        assert!(validate_folder_path_input("/Applications/Heroes of the Storm").is_ok());
+        assert!(validate_folder_path_input("").is_err());
+        assert!(validate_folder_path_input("   \t\n  ").is_err());
+    }
+
+    #[test]
+    fn apply_selected_heroes_folder_respects_skip_check_and_clears_source() {
+        let tmp = TempDir::new().unwrap();
+        let invalid_dir = tmp.path().join("InvalidDir");
+        fs::create_dir_all(&invalid_dir).unwrap();
+
+        let mut settings = AppSettings {
+            heroes_path_source: Some(DetectionSource::AgentApi),
+            skip_heroes_path_check: false,
+            ..Default::default()
+        };
+
+        // Invalid dir rejected when skip_heroes_path_check is false
+        assert!(apply_selected_heroes_folder(&mut settings, &invalid_dir).is_err());
+        assert!(settings.heroes_path.is_none());
+        assert_eq!(settings.heroes_path_source, Some(DetectionSource::AgentApi));
+
+        // Invalid dir accepted when skip_heroes_path_check is true
+        settings.skip_heroes_path_check = true;
+        apply_selected_heroes_folder(&mut settings, &invalid_dir).unwrap();
+        assert_eq!(
+            settings.heroes_path.as_deref(),
+            Some(invalid_dir.to_string_lossy().as_ref())
+        );
+        assert!(settings.heroes_path_source.is_none());
+
+        // Valid Heroes dir accepted when skip_heroes_path_check is false and clears source
+        let valid_dir = tmp.path().join("Heroes of the Storm");
+        create_valid_heroes_dir(&valid_dir);
+        settings.skip_heroes_path_check = false;
+        settings.heroes_path_source = Some(DetectionSource::WindowsRegistry);
+
+        apply_selected_heroes_folder(&mut settings, &valid_dir).unwrap();
+        assert_eq!(
+            settings.heroes_path.as_deref(),
+            Some(valid_dir.to_string_lossy().as_ref())
+        );
+        assert!(settings.heroes_path_source.is_none());
+    }
+
+    #[test]
+    fn resolve_existing_installed_map_validates_slot_and_file_existence() {
+        let tmp = TempDir::new().unwrap();
+        let heroes_dir = tmp.path().join("Heroes");
+        fs::create_dir_all(&heroes_dir).unwrap();
+
+        // Unknown slot
+        let err = resolve_existing_installed_map(&heroes_dir, "nonexistent").unwrap_err();
+        assert!(err.contains("Unknown map slot"));
+
+        // Known slot, missing file
+        let err = resolve_existing_installed_map(&heroes_dir, "trymode").unwrap_err();
+        assert!(err.contains("does not exist"));
+
+        // Known slot, existing file
+        let slot = find_map_slot("trymode").unwrap();
+        let expected_path = resolve_map_target_path(&heroes_dir, &slot);
+        fs::create_dir_all(expected_path.parent().unwrap()).unwrap();
+        fs::write(&expected_path, b"map-data").unwrap();
+
+        let resolved = resolve_existing_installed_map(&heroes_dir, "trymode").unwrap();
+        assert_eq!(resolved, expected_path);
+    }
+
+    #[test]
+    fn action_result_and_detect_result_response_serialize_camel_case() {
+        let action = ActionResult {
+            settings: AppSettings::default(),
+            message: "Installed successfully".to_string(),
+        };
+        let action_json = serde_json::to_value(&action).unwrap();
+        assert!(action_json.get("settings").is_some());
+        assert_eq!(
+            action_json.get("message").and_then(|v| v.as_str()),
+            Some("Installed successfully")
+        );
+        assert!(action_json["settings"].get("heroesPath").is_some());
+        assert!(action_json["settings"].get("installedMaps").is_some());
+
+        let detect = DetectResultResponse {
+            settings: AppSettings::default(),
+            detection: DetectionResult {
+                path: Some("C:\\Heroes".to_string()),
+                source: Some(DetectionSource::DefaultPath),
+                details: "Found".to_string(),
+            },
+        };
+        let detect_json = serde_json::to_value(&detect).unwrap();
+        assert!(detect_json.get("settings").is_some());
+        assert!(detect_json.get("detection").is_some());
+        assert_eq!(
+            detect_json["detection"]
+                .get("source")
+                .and_then(|v| v.as_str()),
+            Some("defaultPath")
+        );
+    }
+
+    #[test]
+    fn get_map_slots_returns_all_four_slots() {
+        let slots = get_map_slots();
+        assert_eq!(slots.len(), 4);
+        let ids: Vec<&str> = slots.iter().map(|s| s.id.as_str()).collect();
+        assert_eq!(ids, vec!["trymode", "beginner", "mapmechanic", "veteran"]);
+    }
 }

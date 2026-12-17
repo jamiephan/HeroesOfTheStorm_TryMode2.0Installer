@@ -13,7 +13,7 @@ export default function AlertDialog() {
       <Modal show={state.dialog.show} onHide={handleCancel} centered>
         <Modal.Header closeButton>
           <Modal.Title className="d-inline-flex align-items-center gap-2">
-            <IconInfoCircle size={20} />
+            <IconInfoCircle size={20} strokeWidth={2} />
             <span>{state.dialog.title}</span>
           </Modal.Title>
         </Modal.Header>

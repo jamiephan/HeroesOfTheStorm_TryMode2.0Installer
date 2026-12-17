@@ -24,7 +24,7 @@ export default function SettingsModal() {
     >
       <Modal.Header closeButton>
         <Modal.Title className="d-inline-flex align-items-center gap-2">
-          <IconSettings size={20} />
+          <IconSettings size={20} strokeWidth={2} />
           <span>Settings</span>
         </Modal.Title>
       </Modal.Header>
@@ -49,7 +49,7 @@ export default function SettingsModal() {
           className="d-inline-flex align-items-center gap-1"
           onClick={handleCheckForUpdates}
         >
-          <IconRefresh size={14} />
+          <IconRefresh size={16} />
           <span>Check for Updates</span>
         </Button>
       </Modal.Footer>

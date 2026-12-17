@@ -38,7 +38,7 @@ export default function UpdateModal() {
     >
       <Modal.Header closeButton={!isInstallingUpdate}>
         <Modal.Title className="d-inline-flex align-items-center gap-2">
-          <IconRefresh size={20} />
+          <IconRefresh size={20} strokeWidth={2} />
           <span>Check for Updates</span>
         </Modal.Title>
       </Modal.Header>

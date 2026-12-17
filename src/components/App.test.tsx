@@ -6,6 +6,7 @@ import type { AppSettings, MapSlot, TryModeRelease, UpdateCheckResult } from '..
 
 const invokeMock = vi.fn();
 const listenMock = vi.fn();
+const onDragDropEventMock = vi.fn();
 
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: (...args: unknown[]) => invokeMock(...args),
@@ -17,7 +18,7 @@ vi.mock('@tauri-apps/api/event', () => ({
 
 vi.mock('@tauri-apps/api/webview', () => ({
   getCurrentWebview: () => ({
-    onDragDropEvent: () => Promise.resolve(() => {}),
+    onDragDropEvent: (...args: unknown[]) => onDragDropEventMock(...args),
   }),
 }));
 
@@ -85,6 +86,8 @@ describe('App UI integration', () => {
     invokeMock.mockReset();
     listenMock.mockReset();
     listenMock.mockResolvedValue(() => {});
+    onDragDropEventMock.mockReset();
+    onDragDropEventMock.mockResolvedValue(() => {});
 
     currentSettings = createSettings();
     updateCheckResponse = {
@@ -344,5 +347,94 @@ describe('App UI integration', () => {
 
     const dialog = screen.getByRole('dialog');
     expect(dialog.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('debounces map filter persistence across keystrokes and flushes pending updates on blur', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText('Alterac Pass');
+
+    const filterInput = screen.getByLabelText('Filter maps');
+    await user.type(filterInput, 'Cursed');
+
+    expect(screen.queryByText('Alterac Pass')).not.toBeInTheDocument();
+    expect(screen.getByText(/Cursed Hollow/)).toBeInTheDocument();
+    expect(invokeMock.mock.calls.filter(([cmd]) => cmd === 'update_settings')).toHaveLength(0);
+
+    await waitFor(
+      () => {
+        expect(invokeMock).toHaveBeenCalledWith('update_settings', {
+          patch: { mapFilterText: 'Cursed' },
+        });
+      },
+      { timeout: 1000 },
+    );
+    expect(invokeMock.mock.calls.filter(([cmd]) => cmd === 'update_settings')).toHaveLength(1);
+
+    await user.clear(filterInput);
+    await user.type(filterInput, 'Alterac');
+    expect(screen.getByText('Alterac Pass')).toBeInTheDocument();
+    expect(invokeMock.mock.calls.filter(([cmd]) => cmd === 'update_settings')).toHaveLength(1);
+
+    await user.tab();
+    expect(invokeMock).toHaveBeenCalledWith('update_settings', {
+      patch: { mapFilterText: 'Alterac' },
+    });
+    expect(invokeMock.mock.calls.filter(([cmd]) => cmd === 'update_settings')).toHaveLength(2);
+  });
+
+  it('does not re-register onDragDropEvent when toggling settings', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText('Alterac Pass');
+    expect(onDragDropEventMock).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    const generatorSwitch = await screen.findByRole('switch', { name: 'Storm Map Generator' });
+    await user.click(generatorSwitch);
+
+    expect(invokeMock).toHaveBeenCalledWith('update_settings', {
+      patch: { showStormMapGenerator: false },
+    });
+    expect(onDragDropEventMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('requires confirmation before deleting an installed map when showConfirmDeletedMap is true', async () => {
+    currentSettings = createSettings({
+      installedMaps: ['trymode'],
+      showConfirmDeletedMap: true,
+    });
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText('Alterac Pass');
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText('Confirm delete custom Try Mode?')).toBeInTheDocument();
+    expect(invokeMock).not.toHaveBeenCalledWith('delete_map', { slotId: 'trymode' });
+
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+    await waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith('delete_map', { slotId: 'trymode' });
+    });
+  });
+
+  it('deletes an installed map immediately without confirmation when showConfirmDeletedMap is false', async () => {
+    currentSettings = createSettings({
+      installedMaps: ['trymode'],
+      showConfirmDeletedMap: false,
+    });
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText('Alterac Pass');
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.queryByText('Confirm delete custom Try Mode?')).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith('delete_map', { slotId: 'trymode' });
+    });
   });
 });
