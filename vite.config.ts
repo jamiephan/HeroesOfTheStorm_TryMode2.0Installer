@@ -30,7 +30,7 @@ export default defineConfig({
       'src-tauri/**',
       'release/**',
       '.vscode/**',
-      'RELEASE_NOTES.md',
+      'CHANGELOG.md',
       'pnpm-lock.yaml',
     ],
     singleQuote: true,
