@@ -25,7 +25,6 @@ Download the artifact for your platform from [GitHub Releases](https://github.co
 | Platform | Architecture      | Artifacts                                                                         |
 | -------- | ----------------- | --------------------------------------------------------------------------------- |
 | Windows  | `amd64` / `arm64` | `TryMode2.0Installer_<version>_windows_<arch>_setup.exe`, `.msi`, `_portable.zip` |
-| macOS    | `arm64`           | `TryMode2.0Installer_<version>_macos_<arch>.dmg`, `.zip`                          |
 
 ## Development
 

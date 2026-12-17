@@ -59,11 +59,6 @@ jobs:
             platform_name: windows
             arch_name: arm64
             bundles: nsis
-          - runner: macos-latest
-            target: aarch64-apple-darwin
-            platform_name: macos
-            arch_name: arm64
-            bundles: app,dmg
 
     runs-on: ${{ matrix.runner }}
     steps:
@@ -171,59 +166,6 @@ jobs:
           Copy-Item "LICENSE" "$portableDir/LICENSE"
           Compress-Archive -Path "$portableDir/*" -DestinationPath "$outDir/${baseName}_portable.zip" -Force
 
-      - name: Build Tauri application (macOS)
-        if: matrix.platform_name == 'macos'
-        shell: bash
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          TAURI_UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
-        run: |
-          EXTRA_ARGS=()
-          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
-            EXTRA_ARGS+=(--config src-tauri/tauri.updater.conf.json)
-          fi
-          pnpm exec tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} "${EXTRA_ARGS[@]}"
-
-      - name: Package macOS artifacts (dmg, zip, updater tar.gz)
-        if: matrix.platform_name == 'macos'
-        shell: bash
-        env:
-          HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
-        run: |
-          set -euo pipefail
-          VERSION="${{ steps.meta.outputs.version }}"
-          ARCH="${{ matrix.arch_name }}"
-          TARGET="${{ matrix.target }}"
-          OUT_DIR="release-artifacts"
-          mkdir -p "$OUT_DIR"
-
-          BASE_NAME="TryMode2.0Installer_${VERSION}_macos_${ARCH}"
-          BUNDLE_ROOT="src-tauri/target/${TARGET}/release/bundle"
-
-          DMG_FILE=$(find "${BUNDLE_ROOT}/dmg" -maxdepth 1 -name '*.dmg' | head -n 1)
-          if [ -z "$DMG_FILE" ]; then
-            echo "Expected DMG bundle not found for ${TARGET}." >&2
-            exit 1
-          fi
-          cp "$DMG_FILE" "${OUT_DIR}/${BASE_NAME}.dmg"
-
-          APP_DIR=$(find "${BUNDLE_ROOT}/macos" -maxdepth 1 -name '*.app' | head -n 1)
-          if [ -z "$APP_DIR" ]; then
-            echo "Expected .app bundle not found for ${TARGET}." >&2
-            exit 1
-          fi
-          ditto -c -k --sequesterRsrc --keepParent "$APP_DIR" "${OUT_DIR}/${BASE_NAME}.zip"
-
-          UPDATER_TAR=$(find "${BUNDLE_ROOT}/macos" -maxdepth 1 -name '*.app.tar.gz' | head -n 1)
-          if [ -n "$UPDATER_TAR" ] && [ -f "${UPDATER_TAR}.sig" ]; then
-            cp "$UPDATER_TAR" "${OUT_DIR}/${BASE_NAME}.app.tar.gz"
-            cp "${UPDATER_TAR}.sig" "${OUT_DIR}/${BASE_NAME}.app.tar.gz.sig"
-          elif [ "${HAS_SIGNING_KEY}" = "true" ]; then
-            echo "Expected macOS updater .app.tar.gz and .sig not found for ${TARGET}." >&2
-            exit 1
-          fi
-
       - name: Upload packaged build artifacts
         uses: actions/upload-artifact@v7
         with:
@@ -290,7 +232,6 @@ jobs:
             ['windows-aarch64-nsis', [(f) => f.endsWith('_windows_arm64_setup.exe')]],
             ['windows-aarch64-msi', [(f) => f.endsWith('_windows_arm64.msi')]],
             ['windows-aarch64', [(f) => f.endsWith('_windows_arm64_setup.exe'), (f) => f.endsWith('_windows_arm64.msi')]],
-            ['darwin-aarch64', [(f) => f.endsWith('_macos_arm64.app.tar.gz')]],
           ];
 
           for (const [key, predicates] of mappings) {

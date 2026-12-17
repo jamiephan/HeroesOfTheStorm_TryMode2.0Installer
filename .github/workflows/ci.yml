@@ -60,10 +60,6 @@ jobs:
             target: aarch64-pc-windows-msvc
             platform_name: windows
             arch_name: arm64
-          - runner: macos-latest
-            target: aarch64-apple-darwin
-            platform_name: macos
-            arch_name: arm64
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout repository
