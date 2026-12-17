@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.2.0](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/compare/v2.1.0...v2.2.0) (2026-12-17)
+
+
+### Features
+
+* check update on app launch ([82ff3ce](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/82ff3ce42180a79fbe39c26a8df21dcc804c0947))
+
+
+### Bug Fixes
+
+* remove bootstrap-sha from release-please config ([261c6ff](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/261c6ff774574d54b32633de1e1c85773b0ebab2))
+* update jsonpath for TryMode20Installer in release-please config ([b4f4f16](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/b4f4f16641dbbd8db54a45c1fd96c3ff9680d32d))
+* update Main UI screenshot in README ([64797cd](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/64797cd657558bb90b8c35b6d079404bbb40a83f))
+
 ## [2.1.0](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/compare/v2.0.1...v2.1.0) (2026-12-17)
 
 
