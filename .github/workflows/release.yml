@@ -293,4 +293,4 @@ jobs:
           TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
         run: |
           echo "Publishing release ${TAG_NAME}..."
-          gh release edit "${TAG_NAME}" --draft=false
+          gh release edit "${TAG_NAME}" --title "Try Mode 2.0 Installer (${TAG_NAME})" --draft=false
