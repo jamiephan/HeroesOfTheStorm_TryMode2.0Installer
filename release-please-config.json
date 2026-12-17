@@ -26,7 +26,7 @@
         {
           "type": "toml",
           "path": "src-tauri/Cargo.lock",
-          "jsonpath": "$.package[?(@.name=='TryMode20Installer')].version"
+          "jsonpath": "$.package[?(@.name=='TryMode20Installer' || @.name.value=='TryMode20Installer')].version"
         }
       ]
     }
