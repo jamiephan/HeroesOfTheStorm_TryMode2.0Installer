@@ -7,7 +7,7 @@ import type {
   MapInstallFinishedPayload,
   MapSlot,
   SettingsPatch,
-  TryModeRelease,
+  TryModeCatalog,
   UpdateCheckResult,
   UpdateProgressEvent,
 } from '../types';
@@ -20,20 +20,16 @@ export const tauriApi = {
   redetectHeroesPath: () => invoke<DetectResultResponse>('redetect_heroes_path'),
   pickHeroesFolder: () => invoke<AppSettings | null>('pick_heroes_folder'),
   pickMapFile: () => invoke<string | null>('pick_map_file'),
-  getTryModeRelease: () => invoke<TryModeRelease>('get_trymode_release'),
-  installMapOnline: (slotId: string, downloadUrl: string, prettyName: string) =>
-    invoke<ActionResult>('install_map_online', {
-      slotId,
-      downloadUrl,
-      prettyName,
-    }),
+  validateMapFile: (filePath: string) => invoke<void>('validate_map_file', { filePath }),
+  getTryModeCatalog: () => invoke<TryModeCatalog>('get_trymode_catalog'),
+  installMapOnline: (slotId: string, assetName: string) =>
+    invoke<ActionResult>('install_map_online', { slotId, assetName }),
   installMapLocal: (slotId: string, filePath: string) =>
     invoke<ActionResult>('install_map_local', { slotId, filePath }),
   deleteMap: (slotId: string) => invoke<ActionResult>('delete_map', { slotId }),
   locateInstalledMap: (slotId: string) => invoke<void>('locate_installed_map', { slotId }),
   launchInstalledMap: (slotId: string) => invoke<string>('launch_installed_map', { slotId }),
-  launchOnlineMap: (downloadUrl: string, prettyName: string) =>
-    invoke<string>('launch_online_map', { downloadUrl, prettyName }),
+  launchOnlineMap: (assetName: string) => invoke<string>('launch_online_map', { assetName }),
   openFolder: (path: string) => invoke<void>('open_folder', { path }),
   openExternalUrl: (url: string) => invoke<void>('open_external_url', { url }),
   openStormMapGenerator: (slotId: string) =>

@@ -1,32 +1,12 @@
-import type { DetectionSource, TryModeReleaseAsset } from '../types';
+import type { AppSettings, DetectionSource, MapSlot, OnlineMap, SlotView } from '../types';
 
-export function isAiMapAsset(assetName: string): boolean {
-  return assetName.toLowerCase().endsWith('.ai.stormmap');
-}
-
-export function formatMapDisplayName(assetName: string): string {
-  return assetName
-    .replace(/\.stormmap$/i, '')
-    .replace(/\.s(?=\.|$)/g, "'s")
-    .replace(/\.AI$/i, '')
-    .replace(/\./g, ' ');
-}
-
-export function formatMapPrettyName(assetName: string): string {
-  const base = formatMapDisplayName(assetName);
-  return isAiMapAsset(assetName) ? `${base} (AI)` : base;
-}
-
-export function filterMapAssets(
-  assets: TryModeReleaseAsset[],
-  filterText: string,
-): TryModeReleaseAsset[] {
+export function filterOnlineMaps(maps: OnlineMap[], filterText: string): OnlineMap[] {
   const normalizedQuery = filterText.toLowerCase().replace(/[. ()]/g, '');
   if (!normalizedQuery) {
-    return assets;
+    return maps;
   }
-  return assets.filter((asset) =>
-    asset.name.toLowerCase().replace(/[.]/g, '').includes(normalizedQuery),
+  return maps.filter((map) =>
+    map.assetName.toLowerCase().replace(/[.]/g, '').includes(normalizedQuery),
   );
 }
 
@@ -83,7 +63,18 @@ export function extractFileName(filePath: string): string {
   return parts[parts.length - 1] || filePath;
 }
 
-export function isSupportedMapFile(filePath: string): boolean {
-  const lower = filePath.toLowerCase();
-  return lower.endsWith('.stormmap') || lower.endsWith('.sc2map');
+/** Joins map slots with their installed / generator-open state from settings. */
+export function toSlotViews(slots: MapSlot[], settings: AppSettings | null): SlotView[] {
+  const installed = new Set(settings?.installedMaps ?? []);
+  const open = new Set(settings?.activeStormMapGeneratorWindows ?? []);
+  return slots.map((slot) => ({
+    ...slot,
+    installed: installed.has(slot.id),
+    generatorOpen: open.has(slot.id),
+  }));
+}
+
+/** Keeps the newer of two settings snapshots by revision. */
+export function newerSettings(current: AppSettings | null, incoming: AppSettings): AppSettings {
+  return current && current.revision >= incoming.revision ? current : incoming;
 }

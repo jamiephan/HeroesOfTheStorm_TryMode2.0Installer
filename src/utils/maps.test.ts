@@ -1,37 +1,50 @@
 import { describe, expect, it } from 'vite-plus/test';
+import type { AppSettings, MapSlot, OnlineMap } from '../types';
 import {
   extractFileName,
-  filterMapAssets,
+  filterOnlineMaps,
   formatDetectionSource,
-  formatMapDisplayName,
-  formatMapPrettyName,
   formatRelativeTime,
-  isAiMapAsset,
-  isSupportedMapFile,
+  newerSettings,
+  toSlotViews,
 } from './maps';
 
+function onlineMap(assetName: string): OnlineMap {
+  return { assetName, displayName: assetName, prettyName: assetName, isAi: false };
+}
+
+function settings(overrides: Partial<AppSettings> = {}): AppSettings {
+  return {
+    appName: 'Try Mode 2.0 Installer',
+    heroesPath: null,
+    heroesPathSource: null,
+    showStormMapGenerator: true,
+    showMoreSettings: false,
+    skipHeroesPathCheck: false,
+    showStormMapGeneratorDescription: true,
+    showMapInstallDescription: true,
+    showConfirmDeletedMap: true,
+    installedMaps: [],
+    activeStormMapGeneratorWindows: [],
+    platform: 'windows',
+    mapFilterText: '',
+    revision: 1,
+    ...overrides,
+  };
+}
+
 describe('map utilities', () => {
-  it('formats map asset display and pretty names including AI and possessives', () => {
-    expect(formatMapDisplayName('Alterac.Pass.stormmap')).toBe('Alterac Pass');
-    expect(formatMapPrettyName('Alterac.Pass.stormmap')).toBe('Alterac Pass');
-    expect(isAiMapAsset('Alterac.Pass.stormmap')).toBe(false);
-
-    expect(formatMapDisplayName('Blackheart.s.Bay.AI.stormmap')).toBe("Blackheart's Bay");
-    expect(formatMapPrettyName('Blackheart.s.Bay.AI.stormmap')).toBe("Blackheart's Bay (AI)");
-    expect(isAiMapAsset('Blackheart.s.Bay.AI.stormmap')).toBe(true);
-  });
-
-  it('filters map assets ignoring case, dots, spaces, and parentheses', () => {
-    const assets = [
-      { name: 'Alterac.Pass.stormmap', browser_download_url: 'https://example.com/1' },
-      { name: 'Alterac.Pass.AI.stormmap', browser_download_url: 'https://example.com/2' },
-      { name: 'Cursed.Hollow.stormmap', browser_download_url: 'https://example.com/3' },
+  it('filters online maps ignoring case, dots, spaces, and parentheses', () => {
+    const maps = [
+      onlineMap('Alterac.Pass.stormmap'),
+      onlineMap('Alterac.Pass.AI.stormmap'),
+      onlineMap('Cursed.Hollow.stormmap'),
     ];
 
-    expect(filterMapAssets(assets, '')).toHaveLength(3);
-    expect(filterMapAssets(assets, 'alterac pass')).toHaveLength(2);
-    expect(filterMapAssets(assets, '(ai)')).toEqual([assets[1]]);
-    expect(filterMapAssets(assets, 'cursed')).toEqual([assets[2]]);
+    expect(filterOnlineMaps(maps, '')).toHaveLength(3);
+    expect(filterOnlineMaps(maps, 'alterac pass')).toHaveLength(2);
+    expect(filterOnlineMaps(maps, '(ai)')).toEqual([maps[1]]);
+    expect(filterOnlineMaps(maps, 'cursed')).toEqual([maps[2]]);
   });
 
   it('formats relative times safely', () => {
@@ -51,13 +64,33 @@ describe('map utilities', () => {
     expect(formatDetectionSource(null)).toBeNull();
   });
 
-  it('extracts filenames and validates supported map extensions', () => {
+  it('extracts filenames from Windows and POSIX paths', () => {
     expect(extractFileName('C:\\Maps\\Custom.stormmap')).toBe('Custom.stormmap');
     expect(extractFileName('/tmp/maps/Test.SC2Map')).toBe('Test.SC2Map');
+  });
 
-    expect(isSupportedMapFile('C:\\Maps\\Custom.stormmap')).toBe(true);
-    expect(isSupportedMapFile('/tmp/Test.SC2Map')).toBe(true);
-    expect(isSupportedMapFile('/tmp/readme.txt')).toBe(false);
-    expect(isSupportedMapFile('/tmp/installer.exe')).toBe(false);
+  it('joins slots with installed and generator-open state', () => {
+    const slots: MapSlot[] = [
+      { id: 'trymode', name: 'Try Mode', description: { text: '', inGamePath: null } },
+      { id: 'beginner', name: 'Beginner', description: { text: '', inGamePath: null } },
+    ];
+    const views = toSlotViews(
+      slots,
+      settings({ installedMaps: ['beginner'], activeStormMapGeneratorWindows: ['trymode'] }),
+    );
+    expect(views.map((v) => [v.id, v.installed, v.generatorOpen])).toEqual([
+      ['trymode', false, true],
+      ['beginner', true, false],
+    ]);
+    expect(toSlotViews(slots, null).every((v) => !v.installed && !v.generatorOpen)).toBe(true);
+  });
+
+  it('keeps the settings snapshot with the higher revision', () => {
+    const older = settings({ revision: 3, mapFilterText: 'old' });
+    const newer = settings({ revision: 4, mapFilterText: 'new' });
+    expect(newerSettings(null, older)).toBe(older);
+    expect(newerSettings(older, newer)).toBe(newer);
+    expect(newerSettings(newer, older)).toBe(newer);
+    expect(newerSettings(newer, settings({ revision: 4 }))).toBe(newer);
   });
 });

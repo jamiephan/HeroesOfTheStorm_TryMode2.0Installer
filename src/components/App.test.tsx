@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import App from '../App';
-import type { AppSettings, MapSlot, TryModeRelease, UpdateCheckResult } from '../types';
+import type { AppSettings, MapSlot, TryModeCatalog, UpdateCheckResult } from '../types';
 
 const invokeMock = vi.fn();
 const listenMock = vi.fn();
@@ -26,15 +26,11 @@ const baseMapSlots: MapSlot[] = [
   {
     id: 'trymode',
     name: 'Try Mode',
-    relativeDir: 'maps/heroes/singleplayermaps',
-    fileName: '(10)trymemode.stormmap',
     description: { text: 'Try Mode description', inGamePath: null },
   },
   {
     id: 'beginner',
     name: 'Tutorial: Beginner',
-    relativeDir: 'maps/heroes/singleplayermaps/startingexperience',
-    fileName: 'tutorial01.stormmap',
     description: {
       text: 'Beginner Tutorial.',
       inGamePath: ['Settings', 'Tutorials', 'Tutorial'],
@@ -42,22 +38,27 @@ const baseMapSlots: MapSlot[] = [
   },
 ];
 
-const baseRelease: TryModeRelease = {
-  name: 'Release 2026',
-  tag_name: 'v2026',
-  published_at: '2026-12-15T00:00:00Z',
-  html_url: 'https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0/releases/latest',
-  assets: [
+const baseCatalog: TryModeCatalog = {
+  releaseTitle: 'Release 2026',
+  releaseUrl: 'https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0/releases/latest',
+  publishedAt: '2026-12-15T00:00:00Z',
+  maps: [
     {
-      name: 'Alterac.Pass.stormmap',
-      browser_download_url: 'https://example.com/Alterac.Pass.stormmap',
+      assetName: 'Alterac.Pass.stormmap',
+      displayName: 'Alterac Pass',
+      prettyName: 'Alterac Pass',
+      isAi: false,
     },
     {
-      name: 'Cursed.Hollow.AI.stormmap',
-      browser_download_url: 'https://example.com/Cursed.Hollow.AI.stormmap',
+      assetName: 'Cursed.Hollow.AI.stormmap',
+      displayName: 'Cursed Hollow',
+      prettyName: 'Cursed Hollow (AI)',
+      isAi: true,
     },
   ],
 };
+
+type EventHandler = (event: { payload: unknown }) => void;
 
 function createSettings(overrides: Partial<AppSettings> = {}): AppSettings {
   return {
@@ -74,6 +75,7 @@ function createSettings(overrides: Partial<AppSettings> = {}): AppSettings {
     activeStormMapGeneratorWindows: [],
     platform: 'windows',
     mapFilterText: '',
+    revision: 1,
     ...overrides,
   };
 }
@@ -81,11 +83,26 @@ function createSettings(overrides: Partial<AppSettings> = {}): AppSettings {
 describe('App UI integration', () => {
   let currentSettings: AppSettings;
   let updateCheckResponse: UpdateCheckResult;
+  let eventHandlers: Map<string, EventHandler>;
+
+  /** Simulates the backend store: every change gets the next revision. */
+  const commitSettings = (patch: Partial<AppSettings>) => {
+    currentSettings = { ...currentSettings, ...patch, revision: currentSettings.revision + 1 };
+    return currentSettings;
+  };
+
+  const emitEvent = (name: string, payload: unknown) => {
+    eventHandlers.get(name)?.({ payload });
+  };
 
   beforeEach(() => {
     invokeMock.mockReset();
     listenMock.mockReset();
-    listenMock.mockResolvedValue(() => {});
+    eventHandlers = new Map();
+    listenMock.mockImplementation((name: string, handler: EventHandler) => {
+      eventHandlers.set(name, handler);
+      return Promise.resolve(() => {});
+    });
     onDragDropEventMock.mockReset();
     onDragDropEventMock.mockResolvedValue(() => {});
 
@@ -109,13 +126,10 @@ describe('App UI integration', () => {
           return Promise.resolve(baseMapSlots);
         case 'get_settings':
           return Promise.resolve(currentSettings);
-        case 'get_trymode_release':
-          return Promise.resolve(baseRelease);
-        case 'update_settings': {
-          const patch = (args?.patch ?? {}) as Partial<AppSettings>;
-          currentSettings = { ...currentSettings, ...patch };
-          return Promise.resolve(currentSettings);
-        }
+        case 'get_trymode_catalog':
+          return Promise.resolve(baseCatalog);
+        case 'update_settings':
+          return Promise.resolve(commitSettings((args?.patch ?? {}) as Partial<AppSettings>));
         case 'pick_heroes_folder':
           return Promise.resolve(currentSettings);
         case 'redetect_heroes_path':
@@ -128,9 +142,8 @@ describe('App UI integration', () => {
             },
           });
         case 'delete_map':
-          currentSettings = { ...currentSettings, installedMaps: [] };
           return Promise.resolve({
-            settings: currentSettings,
+            settings: commitSettings({ installedMaps: [] }),
             message: 'Try Mode has been successfully deleted.',
           });
         case 'install_map_online':
@@ -141,25 +154,24 @@ describe('App UI integration', () => {
         case 'open_storm_map_generator': {
           const slotId = typeof args?.slotId === 'string' ? args.slotId : '';
           if (slotId && !currentSettings.activeStormMapGeneratorWindows.includes(slotId)) {
-            currentSettings = {
-              ...currentSettings,
+            commitSettings({
               activeStormMapGeneratorWindows: [
                 ...currentSettings.activeStormMapGeneratorWindows,
                 slotId,
               ],
-            };
+            });
           }
           return Promise.resolve(currentSettings);
         }
         case 'close_storm_map_generator': {
           const slotId = typeof args?.slotId === 'string' ? args.slotId : '';
-          currentSettings = {
-            ...currentSettings,
-            activeStormMapGeneratorWindows: currentSettings.activeStormMapGeneratorWindows.filter(
-              (id) => id !== slotId,
-            ),
-          };
-          return Promise.resolve(currentSettings);
+          return Promise.resolve(
+            commitSettings({
+              activeStormMapGeneratorWindows: currentSettings.activeStormMapGeneratorWindows.filter(
+                (id) => id !== slotId,
+              ),
+            }),
+          );
         }
         case 'check_app_update':
           return Promise.resolve(updateCheckResponse);
@@ -585,5 +597,92 @@ describe('App UI integration', () => {
     await waitFor(() => {
       expect(invokeMock).toHaveBeenCalledWith('delete_map', { slotId: 'trymode' });
     });
+  });
+  it('installs an online map by asset name after confirming the override', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText('Alterac Pass');
+    await user.click(screen.getAllByRole('button', { name: 'Install' })[0]);
+    expect(await screen.findByText('Confirm override custom Try Mode?')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+
+    await waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith('install_map_online', {
+        slotId: 'trymode',
+        assetName: 'Alterac.Pass.stormmap',
+      });
+    });
+    expect(await screen.findByText('Map installed successfully.')).toBeInTheDocument();
+  });
+
+  it('keeps a newer settings event when an older command response arrives later', async () => {
+    currentSettings = createSettings({ installedMaps: [], revision: 5 });
+    let resolveInstall!: (value: unknown) => void;
+    const baseImpl = invokeMock.getMockImplementation()!;
+    invokeMock.mockImplementation((cmd: string, args?: Record<string, unknown>) => {
+      if (cmd === 'install_map_online') {
+        return new Promise((resolve) => {
+          resolveInstall = resolve;
+        });
+      }
+      return baseImpl(cmd, args);
+    });
+
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText('Alterac Pass');
+    expect(screen.queryByText('Tutorial: Beginner', { selector: 'td' })).not.toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: 'Install' })[0]);
+    await waitFor(() => expect(resolveInstall).toBeDefined());
+
+    // The backend broadcasts the install (rev 6) and then a later change (rev 7)...
+    const afterInstall = { ...currentSettings, installedMaps: ['trymode'], revision: 6 };
+    const later = { ...afterInstall, installedMaps: ['trymode', 'beginner'], revision: 7 };
+    emitEvent('settings-updated', afterInstall);
+    emitEvent('settings-updated', later);
+    expect(await screen.findByText('Tutorial: Beginner', { selector: 'td' })).toBeInTheDocument();
+
+    // ...and only then does the slow install response (rev 6) arrive.
+    resolveInstall({ settings: afterInstall, message: 'Map installed successfully.' });
+    expect(await screen.findByText('Map installed successfully.')).toBeInTheDocument();
+    expect(screen.getByText('Tutorial: Beginner', { selector: 'td' })).toBeInTheDocument();
+  });
+
+  it('shows the backend validation error when an invalid file is dropped', async () => {
+    let dropHandler!: (event: { payload: unknown }) => void;
+    onDragDropEventMock.mockImplementation((handler: typeof dropHandler) => {
+      dropHandler = handler;
+      return Promise.resolve(() => {});
+    });
+    const baseImpl = invokeMock.getMockImplementation()!;
+    invokeMock.mockImplementation((cmd: string, args?: Record<string, unknown>) => {
+      if (cmd === 'validate_map_file') {
+        return Promise.reject(
+          'The file you selected is invalid. It must be a .stormmap or .sc2map file.',
+        );
+      }
+      return baseImpl(cmd, args);
+    });
+
+    render(<App />);
+    await screen.findByText('Alterac Pass');
+    await waitFor(() => expect(dropHandler).toBeDefined());
+
+    const slotTarget = document.querySelector('.draggable-items') as HTMLElement;
+    slotTarget.getBoundingClientRect = () =>
+      ({ left: 0, right: 100, top: 0, bottom: 100 }) as DOMRect;
+    dropHandler({
+      payload: { type: 'drop', paths: ['C:\\readme.txt'], position: { x: 10, y: 10 } },
+    });
+
+    expect(
+      await screen.findByText(
+        'The file you selected is invalid. It must be a .stormmap or .sc2map file.',
+      ),
+    ).toBeInTheDocument();
+    expect(invokeMock).toHaveBeenCalledWith('validate_map_file', { filePath: 'C:\\readme.txt' });
+    expect(invokeMock).not.toHaveBeenCalledWith('install_map_local', expect.anything());
   });
 });

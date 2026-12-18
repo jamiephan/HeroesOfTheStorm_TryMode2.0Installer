@@ -21,6 +21,8 @@ export interface AppSettings {
   activeStormMapGeneratorWindows: string[];
   platform: Platform;
   mapFilterText: string;
+  /** Increases with every backend change; older snapshots are discarded. */
+  revision: number;
 }
 
 export type BooleanSettingKey =
@@ -49,23 +51,27 @@ export interface MapSlotDescription {
 export interface MapSlot {
   id: string;
   name: string;
-  relativeDir: string;
-  fileName: string;
   description: MapSlotDescription;
 }
 
-export interface TryModeReleaseAsset {
-  name: string;
-  browser_download_url: string;
-  size?: number;
+/** A map slot joined with its current state from settings. */
+export interface SlotView extends MapSlot {
+  installed: boolean;
+  generatorOpen: boolean;
 }
 
-export interface TryModeRelease {
-  name: string | null;
-  tag_name: string;
-  published_at: string | null;
-  html_url: string;
-  assets: TryModeReleaseAsset[];
+export interface OnlineMap {
+  assetName: string;
+  displayName: string;
+  prettyName: string;
+  isAi: boolean;
+}
+
+export interface TryModeCatalog {
+  releaseTitle: string;
+  releaseUrl: string;
+  publishedAt: string | null;
+  maps: OnlineMap[];
 }
 
 export interface DetectionResult {

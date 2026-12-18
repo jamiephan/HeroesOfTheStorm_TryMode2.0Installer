@@ -7,6 +7,7 @@ import { IconFolderOpen, IconPlay, IconTrash } from './shared/Icons';
 export default function InstalledMaps() {
   const {
     state,
+    slots,
     confirmIfSlotInstalled,
     deleteInstalledMap,
     locateInstalledMap,
@@ -14,9 +15,7 @@ export default function InstalledMaps() {
   } = useGlobalContext();
 
   const settings = state.settings;
-  const installedSlots = settings
-    ? state.mapSlots.filter((slot) => settings.installedMaps.includes(slot.id))
-    : [];
+  const installedSlots = slots.filter((slot) => slot.installed);
 
   const [cachedSlots, setCachedSlots] = useState<MapSlot[]>(installedSlots);
   if (

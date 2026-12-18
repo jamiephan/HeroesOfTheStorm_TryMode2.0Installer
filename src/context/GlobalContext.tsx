@@ -14,10 +14,13 @@ import type {
   DialogState,
   InstallingMapInfo,
   MapSlot,
+  OnlineMap,
   SettingsPatch,
+  SlotView,
   UpdateCheckResult,
   UpdateProgressEvent,
 } from '../types';
+import { newerSettings, toSlotViews } from '../utils/maps';
 
 export interface GlobalState {
   appVersion: string;
@@ -64,7 +67,7 @@ export type GlobalAction =
   | { type: 'SET_BOOTSTRAP'; appVersion: string; settings: AppSettings; mapSlots: MapSlot[] }
   | { type: 'SET_SETTINGS'; settings: AppSettings }
   | { type: 'SHOW_DIALOG'; payload: Omit<DialogState, 'show'> }
-  | { type: 'HIDE_DIALOG'; runCallback: boolean }
+  | { type: 'HIDE_DIALOG' }
   | { type: 'SET_REDETECTING_HEROES_PATH'; value: boolean }
   | { type: 'SET_INSTALLING_MAP'; info: InstallingMapInfo | null }
   | { type: 'OPEN_SETTINGS_MODAL' }
@@ -84,14 +87,15 @@ export function globalReducer(state: GlobalState, action: GlobalAction): GlobalS
       return {
         ...state,
         appVersion: action.appVersion,
-        settings: action.settings,
+        settings: newerSettings(state.settings, action.settings),
         mapSlots: action.mapSlots,
       };
-    case 'SET_SETTINGS':
-      return {
-        ...state,
-        settings: action.settings,
-      };
+    case 'SET_SETTINGS': {
+      // Snapshots arrive both as command results and as `settings-updated` events, in no
+      // guaranteed order; only a higher revision may replace what is shown.
+      const settings = newerSettings(state.settings, action.settings);
+      return settings === state.settings ? state : { ...state, settings };
+    }
     case 'SHOW_DIALOG':
       return {
         ...state,
@@ -187,6 +191,8 @@ export function globalReducer(state: GlobalState, action: GlobalAction): GlobalS
 
 export interface GlobalContextValue {
   state: GlobalState;
+  /** Map slots joined with their installed / generator-open state. */
+  slots: SlotView[];
   showDialog: (
     title: string,
     message: string,
@@ -202,13 +208,13 @@ export interface GlobalContextValue {
   updateSettings: (patch: SettingsPatch) => Promise<void>;
   pickHeroesFolder: () => Promise<void>;
   redetectHeroesPath: () => Promise<void>;
-  installMapOnline: (slot: MapSlot, downloadUrl: string, prettyName: string) => Promise<void>;
+  installMapOnline: (slot: MapSlot, map: OnlineMap) => Promise<void>;
   installMapFromFile: (slot: MapSlot, filePath: string) => Promise<void>;
   pickAndInstallMapFile: (slot: MapSlot) => Promise<void>;
   deleteInstalledMap: (slotId: string) => Promise<void>;
   locateInstalledMap: (slotId: string) => Promise<void>;
   launchInstalledMap: (slotId: string) => Promise<void>;
-  launchOnlineMap: (downloadUrl: string, prettyName: string) => Promise<void>;
+  launchOnlineMap: (map: OnlineMap) => Promise<void>;
   openFolder: (path: string) => Promise<void>;
   openExternalUrl: (url: string) => Promise<void>;
   openStormMapGenerator: (slotId: string) => Promise<void>;
@@ -232,7 +238,6 @@ function formatError(err: unknown): string {
 export function GlobalContextProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(globalReducer, initialGlobalState);
   const updateCheckSeqRef = useRef(0);
-  const settingsRequestSeqRef = useRef(0);
   const isRedetectingRef = useRef(false);
   const settingsRef = useRef<AppSettings | null>(state.settings);
   settingsRef.current = state.settings;
@@ -257,6 +262,32 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const applySettings = useCallback((settings: AppSettings | null | undefined) => {
+    if (settings) dispatch({ type: 'SET_SETTINGS', settings });
+  }, []);
+
+  /**
+   * Runs a backend action, showing `successTitle` with the returned message on success and
+   * the error in a dialog on failure.
+   */
+  const runAction = useCallback(
+    async <T,>(
+      action: () => Promise<T>,
+      options: {
+        errorTitle?: string;
+        onSuccess?: (result: T) => void;
+      } = {},
+    ): Promise<void> => {
+      try {
+        const result = await action();
+        options.onSuccess?.(result);
+      } catch (err) {
+        showDialog(options.errorTitle ?? 'Error', formatError(err));
+      }
+    },
+    [showDialog],
+  );
+
   const confirmIfSlotInstalled = useCallback(
     (slotId: string, title: string, message: string, onConfirm: () => void) => {
       const settings = settingsRef.current;
@@ -272,7 +303,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
   const closeDialog = useCallback(
     (runCallback: boolean) => {
       const cb = state.dialog.callback;
-      dispatch({ type: 'HIDE_DIALOG', runCallback });
+      dispatch({ type: 'HIDE_DIALOG' });
       if (runCallback && cb) {
         cb();
       }
@@ -283,6 +314,14 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     const unlisteners: Array<() => void> = [];
+    const keep = (promise: Promise<() => void>) => {
+      promise
+        .then((unlisten) => {
+          if (active) unlisteners.push(unlisten);
+          else unlisten();
+        })
+        .catch(() => {});
+    };
 
     Promise.all([tauriApi.getAppVersion(), tauriApi.getSettings(), tauriApi.getMapSlots()])
       .then(([appVersion, settings, mapSlots]) => {
@@ -308,39 +347,20 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
         // Silently ignore startup update check errors (e.g. offline or API rate limits)
       });
 
-    tauriApi
-      .onSettingsUpdated((settings) => {
-        settingsRequestSeqRef.current += 1;
-        dispatch({ type: 'SET_SETTINGS', settings });
-      })
-      .then((unlisten) => {
-        if (active) unlisteners.push(unlisten);
-        else unlisten();
-      })
-      .catch(() => {});
-
-    tauriApi
-      .onStormMapInstallFinished((payload) => {
+    keep(tauriApi.onSettingsUpdated(applySettings));
+    keep(
+      tauriApi.onStormMapInstallFinished((payload) => {
         showDialog(
           `Map Installation ${payload.success ? 'Successful' : 'Failed'}`,
           payload.message,
         );
-      })
-      .then((unlisten) => {
-        if (active) unlisteners.push(unlisten);
-        else unlisten();
-      })
-      .catch(() => {});
-
-    tauriApi
-      .onUpdaterProgress((progress) => {
+      }),
+    );
+    keep(
+      tauriApi.onUpdaterProgress((progress) => {
         dispatch({ type: 'UPDATE_INSTALL_PROGRESS', progress });
-      })
-      .then((unlisten) => {
-        if (active) unlisteners.push(unlisten);
-        else unlisten();
-      })
-      .catch(() => {});
+      }),
+    );
 
     return () => {
       active = false;
@@ -348,34 +368,18 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
         unlisten();
       }
     };
-  }, [showDialog]);
+  }, [applySettings, showDialog]);
 
   const updateSettings = useCallback(
-    async (patch: SettingsPatch) => {
-      const requestSeq = ++settingsRequestSeqRef.current;
-      try {
-        const updated = await tauriApi.updateSettings(patch);
-        if (requestSeq === settingsRequestSeqRef.current) {
-          dispatch({ type: 'SET_SETTINGS', settings: updated });
-        }
-      } catch (err) {
-        showDialog('Error', formatError(err));
-      }
-    },
-    [showDialog],
+    (patch: SettingsPatch) =>
+      runAction(() => tauriApi.updateSettings(patch), { onSuccess: applySettings }),
+    [applySettings, runAction],
   );
 
-  const pickHeroesFolder = useCallback(async () => {
-    try {
-      const updated = await tauriApi.pickHeroesFolder();
-      if (updated) {
-        settingsRequestSeqRef.current += 1;
-        dispatch({ type: 'SET_SETTINGS', settings: updated });
-      }
-    } catch (err) {
-      showDialog('Error', formatError(err));
-    }
-  }, [showDialog]);
+  const pickHeroesFolder = useCallback(
+    () => runAction(() => tauriApi.pickHeroesFolder(), { onSuccess: applySettings }),
+    [applySettings, runAction],
+  );
 
   const redetectHeroesPath = useCallback(async () => {
     if (isRedetectingRef.current) return;
@@ -384,173 +388,111 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
     showDialog('Auto-Detect', 'Searching for Heroes of the Storm installation...', {
       isLoading: true,
     });
-    try {
-      const res = await tauriApi.redetectHeroesPath();
-      settingsRequestSeqRef.current += 1;
-      dispatch({ type: 'SET_SETTINGS', settings: res.settings });
-      if (res.detection.path) {
-        showDialog(
-          'Heroes of the Storm Detected',
-          `${res.detection.details}\n\nPath: ${res.detection.path}`,
-        );
-      } else {
-        showDialog(
-          'Not Found Automatically',
-          `${res.detection.details}\n\nPlease use "Browse" to select your Heroes of the Storm folder manually.`,
-        );
-      }
-    } catch (err) {
-      showDialog('Error', formatError(err));
-    } finally {
-      isRedetectingRef.current = false;
-      dispatch({ type: 'SET_REDETECTING_HEROES_PATH', value: false });
-    }
-  }, [showDialog]);
+    await runAction(() => tauriApi.redetectHeroesPath(), {
+      onSuccess: (res) => {
+        applySettings(res.settings);
+        if (res.detection.path) {
+          showDialog(
+            'Heroes of the Storm Detected',
+            `${res.detection.details}\n\nPath: ${res.detection.path}`,
+          );
+        } else {
+          showDialog(
+            'Not Found Automatically',
+            `${res.detection.details}\n\nPlease use "Browse" to select your Heroes of the Storm folder manually.`,
+          );
+        }
+      },
+    });
+    isRedetectingRef.current = false;
+    dispatch({ type: 'SET_REDETECTING_HEROES_PATH', value: false });
+  }, [applySettings, runAction, showDialog]);
 
   const installMapOnline = useCallback(
-    async (slot: MapSlot, downloadUrl: string, prettyName: string) => {
+    async (slot: MapSlot, map: OnlineMap) => {
       dispatch({
         type: 'SET_INSTALLING_MAP',
-        info: { slotName: slot.name, prettyName },
+        info: { slotName: slot.name, prettyName: map.prettyName },
       });
-      try {
-        const res = await tauriApi.installMapOnline(slot.id, downloadUrl, prettyName);
-        settingsRequestSeqRef.current += 1;
-        dispatch({ type: 'SET_SETTINGS', settings: res.settings });
-        showDialog('Map Installation Successful', res.message);
-      } catch (err) {
-        showDialog('Map Installation Failed', formatError(err));
-      } finally {
-        dispatch({ type: 'SET_INSTALLING_MAP', info: null });
-      }
+      await runAction(() => tauriApi.installMapOnline(slot.id, map.assetName), {
+        errorTitle: 'Map Installation Failed',
+        onSuccess: (res) => {
+          applySettings(res.settings);
+          showDialog('Map Installation Successful', res.message);
+        },
+      });
+      dispatch({ type: 'SET_INSTALLING_MAP', info: null });
     },
-    [showDialog],
+    [applySettings, runAction, showDialog],
   );
 
   const installMapFromFile = useCallback(
-    async (slot: MapSlot, filePath: string) => {
-      try {
-        const res = await tauriApi.installMapLocal(slot.id, filePath);
-        settingsRequestSeqRef.current += 1;
-        dispatch({ type: 'SET_SETTINGS', settings: res.settings });
-        showDialog('Success', res.message);
-      } catch (err) {
-        showDialog('Error', formatError(err));
-      }
-    },
-    [showDialog],
+    (slot: MapSlot, filePath: string) =>
+      runAction(() => tauriApi.installMapLocal(slot.id, filePath), {
+        onSuccess: (res) => {
+          applySettings(res.settings);
+          showDialog('Success', res.message);
+        },
+      }),
+    [applySettings, runAction, showDialog],
   );
 
   const pickAndInstallMapFile = useCallback(
-    async (slot: MapSlot) => {
-      try {
-        const filePath = await tauriApi.pickMapFile();
-        if (!filePath) return;
-        await installMapFromFile(slot, filePath);
-      } catch (err) {
-        showDialog('Error', formatError(err));
-      }
-    },
-    [installMapFromFile, showDialog],
+    (slot: MapSlot) =>
+      runAction(() => tauriApi.pickMapFile(), {
+        onSuccess: (filePath) => {
+          if (filePath) void installMapFromFile(slot, filePath);
+        },
+      }),
+    [installMapFromFile, runAction],
   );
 
   const deleteInstalledMap = useCallback(
-    async (slotId: string) => {
-      try {
-        const res = await tauriApi.deleteMap(slotId);
-        settingsRequestSeqRef.current += 1;
-        dispatch({ type: 'SET_SETTINGS', settings: res.settings });
-        showDialog('Success', res.message);
-      } catch (err) {
-        showDialog('Error', formatError(err));
-      }
-    },
-    [showDialog],
+    (slotId: string) =>
+      runAction(() => tauriApi.deleteMap(slotId), {
+        onSuccess: (res) => {
+          applySettings(res.settings);
+          showDialog('Success', res.message);
+        },
+      }),
+    [applySettings, runAction, showDialog],
   );
 
   const locateInstalledMap = useCallback(
-    async (slotId: string) => {
-      try {
-        await tauriApi.locateInstalledMap(slotId);
-      } catch (err) {
-        showDialog('Error', formatError(err));
-      }
-    },
-    [showDialog],
+    (slotId: string) => runAction(() => tauriApi.locateInstalledMap(slotId)),
+    [runAction],
   );
 
   const launchInstalledMap = useCallback(
-    async (slotId: string) => {
-      try {
-        await tauriApi.launchInstalledMap(slotId);
-      } catch (err) {
-        showDialog('Error', formatError(err));
-      }
-    },
-    [showDialog],
+    (slotId: string) => runAction(() => tauriApi.launchInstalledMap(slotId)),
+    [runAction],
   );
 
   const launchOnlineMap = useCallback(
-    async (downloadUrl: string, prettyName: string) => {
-      try {
-        await tauriApi.launchOnlineMap(downloadUrl, prettyName);
-      } catch (err) {
-        showDialog('Error', formatError(err));
-      }
-    },
-    [showDialog],
+    (map: OnlineMap) => runAction(() => tauriApi.launchOnlineMap(map.assetName)),
+    [runAction],
   );
 
   const openFolder = useCallback(
-    async (path: string) => {
-      try {
-        await tauriApi.openFolder(path);
-      } catch (err) {
-        showDialog('Error', formatError(err));
-      }
-    },
-    [showDialog],
+    (path: string) => runAction(() => tauriApi.openFolder(path)),
+    [runAction],
   );
 
   const openExternalUrl = useCallback(
-    async (url: string) => {
-      try {
-        await tauriApi.openExternalUrl(url);
-      } catch (err) {
-        showDialog('Error', formatError(err));
-      }
-    },
-    [showDialog],
+    (url: string) => runAction(() => tauriApi.openExternalUrl(url)),
+    [runAction],
   );
 
   const openStormMapGenerator = useCallback(
-    async (slotId: string) => {
-      try {
-        const updated = await tauriApi.openStormMapGenerator(slotId);
-        if (updated) {
-          settingsRequestSeqRef.current += 1;
-          dispatch({ type: 'SET_SETTINGS', settings: updated });
-        }
-      } catch (err) {
-        showDialog('Error', formatError(err));
-      }
-    },
-    [showDialog],
+    (slotId: string) =>
+      runAction(() => tauriApi.openStormMapGenerator(slotId), { onSuccess: applySettings }),
+    [applySettings, runAction],
   );
 
   const closeStormMapGenerator = useCallback(
-    async (slotId: string) => {
-      try {
-        const updated = await tauriApi.closeStormMapGenerator(slotId);
-        if (updated) {
-          settingsRequestSeqRef.current += 1;
-          dispatch({ type: 'SET_SETTINGS', settings: updated });
-        }
-      } catch (err) {
-        showDialog('Error', formatError(err));
-      }
-    },
-    [showDialog],
+    (slotId: string) =>
+      runAction(() => tauriApi.closeStormMapGenerator(slotId), { onSuccess: applySettings }),
+    [applySettings, runAction],
   );
 
   const openSettingsModal = useCallback(() => {
@@ -593,9 +535,15 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
     await tauriApi.closeApp();
   }, []);
 
+  const slots = useMemo(
+    () => toSlotViews(state.mapSlots, state.settings),
+    [state.mapSlots, state.settings],
+  );
+
   const value = useMemo<GlobalContextValue>(
     () => ({
       state,
+      slots,
       showDialog,
       confirmIfSlotInstalled,
       closeDialog,
@@ -622,6 +570,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
     }),
     [
       state,
+      slots,
       showDialog,
       confirmIfSlotInstalled,
       closeDialog,

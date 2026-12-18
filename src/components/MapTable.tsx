@@ -2,14 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Badge, Button, Dropdown, Form, Spinner, Table } from 'react-bootstrap';
 import { tauriApi } from '../api/tauri';
 import { useGlobalContext } from '../context/GlobalContext';
-import type { MapSlot, TryModeRelease } from '../types';
-import {
-  filterMapAssets,
-  formatMapDisplayName,
-  formatMapPrettyName,
-  formatRelativeTime,
-  isAiMapAsset,
-} from '../utils/maps';
+import type { MapSlot, OnlineMap, TryModeCatalog } from '../types';
+import { filterOnlineMaps, formatRelativeTime } from '../utils/maps';
 import MapTableHelp from './MapTableHelp';
 import ExternalLink from './shared/ExternalLink';
 import { IconDownload, IconFileUp, IconPlay, IconRefresh } from './shared/Icons';
@@ -29,7 +23,7 @@ export default function MapTable() {
 
   const settings = state.settings;
   const [isLoading, setIsLoading] = useState(true);
-  const [release, setRelease] = useState<TryModeRelease | null>(null);
+  const [release, setRelease] = useState<TryModeCatalog | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [filterText, setFilterText] = useState(settings?.mapFilterText ?? '');
   const lastPersistedFilterRef = useRef(settings?.mapFilterText ?? '');
@@ -39,7 +33,7 @@ export default function MapTable() {
     setIsLoading(true);
     setErrorMsg(null);
     try {
-      const data = await tauriApi.getTryModeRelease();
+      const data = await tauriApi.getTryModeCatalog();
       setRelease(data);
     } catch (err) {
       setErrorMsg(typeof err === 'string' ? err : 'Failed to load Try Mode 2.0 release list.');
@@ -85,18 +79,17 @@ export default function MapTable() {
     }
   };
 
-  const filteredAssets = useMemo(
-    () => filterMapAssets(release?.assets ?? [], filterText),
+  const filteredMaps = useMemo(
+    () => filterOnlineMaps(release?.maps ?? [], filterText),
     [release, filterText],
   );
 
-  const handleInstallOnline = (slot: MapSlot, downloadUrl: string, assetName: string) => {
-    const prettyName = formatMapPrettyName(assetName);
+  const handleInstallOnline = (slot: MapSlot, map: OnlineMap) => {
     confirmIfSlotInstalled(
       slot.id,
       `Confirm override custom ${slot.name}?`,
       `Are you sure you want to override the custom installed ${slot.name}?`,
-      () => void installMapOnline(slot, downloadUrl, prettyName),
+      () => void installMapOnline(slot, map),
     );
   };
 
@@ -237,23 +230,19 @@ export default function MapTable() {
             </tr>
           </thead>
           <tbody>
-            {filteredAssets.length === 0 ? (
+            {filteredMaps.length === 0 ? (
               <tr>
                 <td colSpan={totalColumns} className="text-center text-body-secondary py-4">
                   No maps match &quot;{filterText}&quot;.
                 </td>
               </tr>
             ) : (
-              filteredAssets.map((asset) => {
-                const displayName = formatMapDisplayName(asset.name);
-                const ai = isAiMapAsset(asset.name);
-                const prettyName = formatMapPrettyName(asset.name);
-
+              filteredMaps.map((map) => {
                 return (
-                  <tr key={asset.name}>
+                  <tr key={map.assetName}>
                     <td>
-                      <span>{displayName}</span>
-                      {ai && (
+                      <span>{map.displayName}</span>
+                      {map.isAi && (
                         <Badge bg="secondary" className="ms-2">
                           AI
                         </Badge>
@@ -264,22 +253,20 @@ export default function MapTable() {
                         variant="secondary"
                         size="sm"
                         className="d-inline-flex align-items-center gap-1"
-                        onClick={() => void launchOnlineMap(asset.browser_download_url, prettyName)}
+                        onClick={() => void launchOnlineMap(map)}
                       >
                         <IconPlay size={16} />
                         <span>Run</span>
                       </Button>
                     </td>
                     {state.mapSlots.map((slot) => (
-                      <td key={`${slot.id}-${asset.name}`} className="text-center text-nowrap">
+                      <td key={`${slot.id}-${map.assetName}`} className="text-center text-nowrap">
                         <Button
                           variant="primary"
                           size="sm"
                           className="d-inline-flex align-items-center gap-1"
                           disabled={state.installingMap !== null}
-                          onClick={() =>
-                            handleInstallOnline(slot, asset.browser_download_url, asset.name)
-                          }
+                          onClick={() => handleInstallOnline(slot, map)}
                         >
                           <IconDownload size={16} />
                           <span>Install</span>
@@ -296,8 +283,8 @@ export default function MapTable() {
     );
   }
 
-  const releaseTitle = release ? release.name || release.tag_name : null;
-  const relativeTime = release ? formatRelativeTime(release.published_at) : null;
+  const releaseTitle = release?.releaseTitle ?? null;
+  const relativeTime = release ? formatRelativeTime(release.publishedAt) : null;
 
   return (
     <>
@@ -306,7 +293,7 @@ export default function MapTable() {
         {release && releaseTitle && (
           <div className="release-meta">
             <span>Latest release:</span>
-            <ExternalLink href={release.html_url}>{releaseTitle}</ExternalLink>
+            <ExternalLink href={release.releaseUrl}>{releaseTitle}</ExternalLink>
             {relativeTime && (
               <>
                 <span className="release-meta-sep" aria-hidden="true">

@@ -1,9 +1,10 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Badge } from 'react-bootstrap';
+import { tauriApi } from '../api/tauri';
 import { useGlobalContext } from '../context/GlobalContext';
 import type { MapSlot } from '../types';
-import { extractFileName, isSupportedMapFile } from '../utils/maps';
+import { extractFileName } from '../utils/maps';
 
 interface DragAndDropOverlayProps {
   enabled: boolean;
@@ -11,7 +12,8 @@ interface DragAndDropOverlayProps {
 }
 
 export default function DragAndDropOverlay({ enabled, children }: DragAndDropOverlayProps) {
-  const { state, showDialog, confirmIfSlotInstalled, installMapFromFile } = useGlobalContext();
+  const { state, slots, showDialog, confirmIfSlotInstalled, installMapFromFile } =
+    useGlobalContext();
   const [isDragActive, setIsDragActive] = useState(false);
   const [hoveredSlotId, setHoveredSlotId] = useState<string | null>(null);
   const slotRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -32,17 +34,19 @@ export default function DragAndDropOverlay({ enabled, children }: DragAndDropOve
   }, []);
 
   const handleDropOnSlot = useCallback(
-    (paths: string[], slot: MapSlot) => {
+    async (paths: string[], slot: MapSlot) => {
       if (paths.length !== 1) {
         showDialog('Invalid File', 'Please drop a single .stormmap or .sc2map file at a time.');
         return;
       }
 
       const filePath = paths[0];
-      if (!isSupportedMapFile(filePath)) {
+      try {
+        await tauriApi.validateMapFile(filePath);
+      } catch (err) {
         showDialog(
           'Invalid File',
-          'The file you selected is invalid. It must be a .stormmap or .sc2map file.',
+          typeof err === 'string' ? err : 'The file you dropped is invalid.',
         );
         return;
       }
@@ -99,7 +103,7 @@ export default function DragAndDropOverlay({ enabled, children }: DragAndDropOve
             if (targetId) {
               const targetSlot = mapSlotsRef.current.find((s) => s.id === targetId);
               if (targetSlot) {
-                handleDropOnSlotRef.current(payload.paths, targetSlot);
+                void handleDropOnSlotRef.current(payload.paths, targetSlot);
               }
             }
           } else {
@@ -131,7 +135,7 @@ export default function DragAndDropOverlay({ enabled, children }: DragAndDropOve
         <div className="overlay-content">
           <h2 className="h3 mb-0">Drop and install your custom map below:</h2>
           <div className="wrapper">
-            {state.mapSlots.map((slot) => (
+            {slots.map((slot) => (
               <div
                 key={slot.id}
                 ref={(el) => {
@@ -143,7 +147,7 @@ export default function DragAndDropOverlay({ enabled, children }: DragAndDropOve
               >
                 <div className="h5 mb-0 d-inline-flex align-items-center gap-2">
                   <span>{slot.name}</span>
-                  {state.settings?.installedMaps.includes(slot.id) && (
+                  {slot.installed && (
                     <Badge bg="warning" text="dark">
                       Override
                     </Badge>

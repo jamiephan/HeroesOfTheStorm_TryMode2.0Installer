@@ -16,14 +16,13 @@ const sampleSettings: AppSettings = {
   activeStormMapGeneratorWindows: [],
   platform: 'windows',
   mapFilterText: '',
+  revision: 2,
 };
 
 const sampleSlots: MapSlot[] = [
   {
     id: 'trymode',
     name: 'Try Mode',
-    relativeDir: 'maps/heroes/singleplayermaps',
-    fileName: '(10)trymemode.stormmap',
     description: { text: 'Try Mode map', inGamePath: null },
   },
 ];
@@ -57,9 +56,37 @@ describe('globalReducer', () => {
     expect(shown.dialog.withYesNo).toBe(true);
     expect(shown.dialog.callback).toBe(cb);
 
-    const hidden = globalReducer(shown, { type: 'HIDE_DIALOG', runCallback: false });
+    const hidden = globalReducer(shown, { type: 'HIDE_DIALOG' });
     expect(hidden.dialog.show).toBe(false);
     expect(hidden.dialog.callback).toBeUndefined();
+  });
+
+  it('ignores settings snapshots older than the one shown', () => {
+    const current = globalReducer(initialGlobalState, {
+      type: 'SET_SETTINGS',
+      settings: sampleSettings,
+    });
+
+    const stale = globalReducer(current, {
+      type: 'SET_SETTINGS',
+      settings: { ...sampleSettings, revision: 1, installedMaps: [] },
+    });
+    expect(stale).toBe(current);
+
+    const newer = globalReducer(current, {
+      type: 'SET_SETTINGS',
+      settings: { ...sampleSettings, revision: 3, installedMaps: [] },
+    });
+    expect(newer.settings?.installedMaps).toEqual([]);
+
+    const staleBootstrap = globalReducer(newer, {
+      type: 'SET_BOOTSTRAP',
+      appVersion: '2.0.0',
+      settings: sampleSettings,
+      mapSlots: sampleSlots,
+    });
+    expect(staleBootstrap.settings?.revision).toBe(3);
+    expect(staleBootstrap.mapSlots).toEqual(sampleSlots);
   });
 
   it('opens and closes the settings modal cleanly', () => {

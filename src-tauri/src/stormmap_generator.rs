@@ -1,4 +1,5 @@
-use crate::maps::{find_map_slot, resolve_map_target_path};
+use crate::atomic_fs::{move_atomically, StagedFile};
+use crate::maps::SlotLocation;
 use crate::settings::AppSettings;
 use crate::AppState;
 use serde::Serialize;
@@ -68,163 +69,156 @@ fn is_allowed_generator_navigation(url: &tauri::Url) -> bool {
     }
 }
 
-fn build_staging_download_path(target_path: &Path) -> PathBuf {
-    let parent = target_path
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .map(Path::to_path_buf)
-        .unwrap_or_else(std::env::temp_dir);
-    parent.join(format!(".generator-{}.tmp", uuid::Uuid::new_v4().simple()))
+/// Tracks the single in-flight download of one generator window, independent of Tauri.
+///
+/// The webview asks where to save (`on_requested`), later reports completion
+/// (`on_finished`), and the window may close at any point (`on_closed`). The staging file is
+/// held as a [`StagedFile`], so replacing or dropping it always deletes the leftover.
+#[derive(Debug)]
+pub(crate) struct GeneratorDownloadSession {
+    target: PathBuf,
+    pending: Option<StagedFile>,
 }
 
-fn cleanup_download_artifacts(
-    reported_path: Option<&Path>,
-    staged_path: &Path,
-    target_path: &Path,
-) {
-    if staged_path != target_path {
-        let _ = std::fs::remove_file(staged_path);
-    }
-    if let Some(reported) = reported_path {
-        if reported != target_path && reported != staged_path {
-            let _ = std::fs::remove_file(reported);
+impl GeneratorDownloadSession {
+    pub(crate) fn new(target: PathBuf) -> Self {
+        Self {
+            target,
+            pending: None,
         }
     }
-}
 
-fn rename_replacing_target(source: &Path, target: &Path) -> Result<(), std::io::Error> {
-    match std::fs::rename(source, target) {
-        Ok(()) => Ok(()),
-        Err(first_err) => {
-            if target.exists() {
-                let _ = std::fs::remove_file(target);
-                std::fs::rename(source, target).or(Err(first_err))
-            } else {
-                Err(first_err)
-            }
+    /// Returns the staging path the webview should download to. A previous unfinished
+    /// staging file is discarded.
+    pub(crate) fn on_requested(&mut self) -> PathBuf {
+        if let Some(parent) = self.target.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let staged = StagedFile::beside(&self.target);
+        let path = staged.path().to_path_buf();
+        self.pending = Some(staged);
+        path
+    }
+
+    /// Hands the finished download over for installation. Cheap; the file work happens in
+    /// [`FinishedDownload::install`] so it can run off the webview callback thread.
+    pub(crate) fn on_finished(
+        &mut self,
+        success: bool,
+        reported: Option<PathBuf>,
+    ) -> FinishedDownload {
+        FinishedDownload {
+            success,
+            reported,
+            staged: self.pending.take(),
+            target: self.target.clone(),
         }
     }
+
+    pub(crate) fn on_closed(&mut self) {
+        self.pending = None;
+    }
 }
 
-fn promote_file(source: &Path, target: &Path) -> Result<(), String> {
-    if std::fs::rename(source, target).is_ok() {
-        return Ok(());
-    }
-
-    if source.parent() == target.parent() {
-        rename_replacing_target(source, target)
-            .map_err(|e| format!("Failed to install generated map: {e}"))?;
-        return Ok(());
-    }
-
-    let sibling_tmp = build_staging_download_path(target);
-    if let Err(e) = std::fs::copy(source, &sibling_tmp) {
-        let _ = std::fs::remove_file(&sibling_tmp);
-        return Err(format!("Failed to stage generated map: {e}"));
-    }
-
-    if let Err(e) = rename_replacing_target(&sibling_tmp, target) {
-        let _ = std::fs::remove_file(&sibling_tmp);
-        return Err(format!("Failed to install generated map: {e}"));
-    }
-
-    let _ = std::fs::remove_file(source);
-    Ok(())
-}
-
-fn finalize_generator_download(
+#[derive(Debug)]
+pub(crate) struct FinishedDownload {
     success: bool,
-    reported_path: Option<&Path>,
-    staged_path: &Path,
-    target_path: &Path,
-) -> Result<(), String> {
-    if !success {
-        cleanup_download_artifacts(reported_path, staged_path, target_path);
-        return Err("The download was interrupted.".to_string());
-    }
-
-    let candidate = reported_path
-        .filter(|p| *p != target_path && p.is_file())
-        .or_else(|| (staged_path != target_path && staged_path.is_file()).then_some(staged_path));
-
-    let Some(source_path) = candidate else {
-        cleanup_download_artifacts(reported_path, staged_path, target_path);
-        return Err("The generated map file is missing or empty.".to_string());
-    };
-
-    let valid_file = std::fs::metadata(source_path)
-        .map(|meta| meta.is_file() && meta.len() > 0)
-        .unwrap_or(false);
-    if !valid_file {
-        cleanup_download_artifacts(reported_path, staged_path, target_path);
-        return Err("The generated map file is missing or empty.".to_string());
-    }
-
-    if let Some(parent) = target_path.parent().filter(|p| !p.as_os_str().is_empty()) {
-        if let Err(e) = std::fs::create_dir_all(parent) {
-            cleanup_download_artifacts(reported_path, staged_path, target_path);
-            return Err(format!("Failed to prepare map directory: {e}"));
-        }
-    }
-
-    let promote_result = promote_file(source_path, target_path);
-    cleanup_download_artifacts(reported_path, staged_path, target_path);
-    promote_result
+    reported: Option<PathBuf>,
+    staged: Option<StagedFile>,
+    target: PathBuf,
 }
 
-fn mark_generator_open(app: &AppHandle, slot_id: &str) -> Result<AppSettings, String> {
-    let state = app.state::<AppState>();
-    {
-        let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
-        if !settings
-            .active_storm_map_generator_windows
-            .iter()
-            .any(|id| id == slot_id)
-        {
-            settings
-                .active_storm_map_generator_windows
-                .push(slot_id.to_string());
+impl FinishedDownload {
+    /// Installs the downloaded map over the slot target. The existing target is untouched on
+    /// any failure, and no staging or reported download file is left behind.
+    pub(crate) fn install(self) -> Result<(), String> {
+        let Self {
+            success,
+            reported,
+            staged,
+            target,
+        } = self;
+        let staged_path = staged.as_ref().map(|s| s.path().to_path_buf());
+        // A download the webview put somewhere other than our staging file.
+        let foreign = reported.filter(|p| *p != target && Some(p) != staged_path.as_ref());
+        let discard_foreign = |p: &Option<PathBuf>| {
+            if let Some(p) = p {
+                let _ = std::fs::remove_file(p);
+            }
+        };
+
+        if !success {
+            discard_foreign(&foreign);
+            return Err("The download was interrupted.".to_string());
+        }
+
+        let non_empty = |p: &Path| std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.len() > 0);
+
+        if let Some(source) = foreign.as_deref().filter(|p| p.is_file()) {
+            let result = if non_empty(source) {
+                move_atomically(source, &target)
+                    .map_err(|e| format!("Failed to install generated map: {e}"))
+            } else {
+                Err("The generated map file is missing or empty.".to_string())
+            };
+            discard_foreign(&foreign);
+            return result;
+        }
+
+        match staged {
+            Some(staged) if non_empty(staged.path()) => staged
+                .commit()
+                .map_err(|e| format!("Failed to install generated map: {e}")),
+            _ => Err("The generated map file is missing or empty.".to_string()),
         }
     }
-    let updated = state.refresh_and_persist(app)?;
-    let _ = app.emit("settings-updated", updated.clone());
-    Ok(updated)
 }
 
-fn mark_generator_closed(app: &AppHandle, slot_id: &str) -> Result<AppSettings, String> {
-    let state = app.state::<AppState>();
-    {
-        let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
-        settings
-            .active_storm_map_generator_windows
-            .retain(|id| id != slot_id);
+fn update_generator_open(
+    app: &AppHandle,
+    slot_id: &str,
+    open: bool,
+) -> Result<AppSettings, String> {
+    app.state::<AppState>()
+        .settings
+        .update(|d| {
+            d.set_generator_open(slot_id, open);
+            Ok(())
+        })
+        .map(|((), snapshot)| snapshot)
+}
+
+fn install_finished_payload(
+    result: Result<(), String>,
+    slot_name: &str,
+) -> MapInstallFinishedPayload {
+    match result {
+        Ok(()) => MapInstallFinishedPayload {
+            success: true,
+            message: format!(
+                "The generated map has been successfully installed. Please launch {slot_name} in the game to use the map."
+            ),
+        },
+        Err(message) => MapInstallFinishedPayload {
+            success: false,
+            message,
+        },
     }
-    let updated = state.refresh_and_persist(app)?;
-    let _ = app.emit("settings-updated", updated.clone());
-    Ok(updated)
 }
 
 pub fn open_generator_window(app: &AppHandle, slot_id: &str) -> Result<AppSettings, String> {
-    let slot = find_map_slot(slot_id).ok_or_else(|| format!("Unknown map slot: {slot_id}"))?;
+    let state = app.state::<AppState>();
+    let location = SlotLocation::resolve(&state.settings.heroes_path()?, slot_id)?;
+    let slot = location.slot.clone();
     let label = window_label_for_slot(&slot.id);
 
     if let Some(existing) = app.get_webview_window(&label) {
         let _ = existing.unminimize();
         let _ = existing.show();
         let _ = existing.set_focus();
-        return mark_generator_open(app, &slot.id);
+        return update_generator_open(app, &slot.id, true);
     }
 
-    let state = app.state::<AppState>();
-    let heroes_path = {
-        let settings = state.settings.lock().map_err(|e| e.to_string())?;
-        settings
-            .heroes_path
-            .clone()
-            .ok_or_else(|| "Heroes of the Storm path is not configured.".to_string())?
-    };
-
-    let target_path = resolve_map_target_path(Path::new(&heroes_path), &slot);
     let url_str = format!(
         "https://{GENERATOR_HOST}/?type=INSTALLER&mapName={}",
         encode_query_value(&slot.name)
@@ -233,18 +227,19 @@ pub fn open_generator_window(app: &AppHandle, slot_id: &str) -> Result<AppSettin
         .parse()
         .map_err(|e| format!("Invalid Storm Map Generator URL: {e}"))?;
 
+    let session = Arc::new(Mutex::new(GeneratorDownloadSession::new(
+        location.target().to_path_buf(),
+    )));
+    let session_for_download = Arc::clone(&session);
+    let session_for_close = Arc::clone(&session);
     let app_for_nav = app.clone();
-    let label_for_nav = label.clone();
-    let app_for_download = app.clone();
     let app_for_new_win = app.clone();
+    let app_for_download = app.clone();
     let app_for_close = app.clone();
+    let label_for_nav = label.clone();
+    let label_for_download = label.clone();
     let slot_name = slot.name.clone();
     let slot_id_close = slot.id.clone();
-    let label_for_download = label.clone();
-    let target_for_download = target_path.clone();
-    let pending_staging_path: Arc<Mutex<Option<PathBuf>>> = Arc::new(Mutex::new(None));
-    let pending_staging_for_download = Arc::clone(&pending_staging_path);
-    let pending_staging_for_close = Arc::clone(&pending_staging_path);
 
     let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::External(parsed_url))
         .title(format!(
@@ -278,60 +273,28 @@ pub fn open_generator_window(app: &AppHandle, slot_id: &str) -> Result<AppSettin
             NewWindowResponse::Deny
         })
         .on_download(move |_webview, event| {
+            let Ok(mut session) = session_for_download.lock() else {
+                return false;
+            };
             match event {
                 DownloadEvent::Requested { destination, .. } => {
-                    if let Some(parent) = target_for_download.parent() {
-                        let _ = std::fs::create_dir_all(parent);
-                    }
-                    let staging = build_staging_download_path(&target_for_download);
-                    if let Ok(mut pending) = pending_staging_for_download.lock() {
-                        if let Some(previous) = pending.replace(staging.clone()) {
-                            let _ = std::fs::remove_file(previous);
-                        }
-                    }
-                    *destination = staging;
+                    *destination = session.on_requested();
                 }
                 DownloadEvent::Finished { path, success, .. } => {
+                    let finished = session.on_finished(success, path);
                     let app_handle = app_for_download.clone();
                     let win_label = label_for_download.clone();
                     let slot_display = slot_name.clone();
-                    let expected_target = target_for_download.clone();
-                    let downloaded_path = path;
-                    let staged_path = pending_staging_for_download
-                        .lock()
-                        .ok()
-                        .and_then(|mut pending| pending.take())
-                        .unwrap_or_else(|| build_staging_download_path(&expected_target));
 
                     // Dispatch off WebView2's COM callback thread to prevent close deadlocks.
                     tauri::async_runtime::spawn(async move {
-                        let result = finalize_generator_download(
-                            success,
-                            downloaded_path.as_deref(),
-                            &staged_path,
-                            &expected_target,
-                        );
+                        let result = finished.install();
                         let install_ok = result.is_ok();
-                        let payload = match result {
-                            Ok(()) => MapInstallFinishedPayload {
-                                success: true,
-                                message: format!(
-                                    "The generated map has been successfully installed. Please launch {slot_display} in the game to use the map."
-                                ),
-                            },
-                            Err(message) => MapInstallFinishedPayload {
-                                success: false,
-                                message,
-                            },
-                        };
-
-                        let _ = app_handle.emit("stormmap-install-finished", payload);
-                        if let Ok(updated) = app_handle
-                            .state::<AppState>()
-                            .refresh_and_persist(&app_handle)
-                        {
-                            let _ = app_handle.emit("settings-updated", updated);
-                        }
+                        let _ = app_handle.emit(
+                            "stormmap-install-finished",
+                            install_finished_payload(result, &slot_display),
+                        );
+                        let _ = app_handle.state::<AppState>().settings.refresh();
                         if install_ok {
                             if let Some(gen_win) = app_handle.get_webview_window(&win_label) {
                                 let _ = gen_win.close();
@@ -351,12 +314,11 @@ pub fn open_generator_window(app: &AppHandle, slot_id: &str) -> Result<AppSettin
             event,
             WindowEvent::CloseRequested { .. } | WindowEvent::Destroyed
         ) {
-            let _ = mark_generator_closed(&app_for_close, &slot_id_close);
+            // Idempotent: the store only emits when the window list actually changes.
+            let _ = update_generator_open(&app_for_close, &slot_id_close, false);
             if matches!(event, WindowEvent::Destroyed) {
-                if let Ok(mut pending) = pending_staging_for_close.lock() {
-                    if let Some(leftover) = pending.take() {
-                        let _ = std::fs::remove_file(leftover);
-                    }
+                if let Ok(mut session) = session_for_close.lock() {
+                    session.on_closed();
                 }
                 if let Some(main_win) = app_for_close.get_webview_window("main") {
                     let _ = main_win.set_focus();
@@ -367,7 +329,7 @@ pub fn open_generator_window(app: &AppHandle, slot_id: &str) -> Result<AppSettin
 
     let _ = window.show();
     let _ = window.set_focus();
-    mark_generator_open(app, &slot.id)
+    update_generator_open(app, &slot.id, true)
 }
 
 pub fn close_generator_window(app: &AppHandle, slot_id: &str) -> Result<AppSettings, String> {
@@ -375,7 +337,7 @@ pub fn close_generator_window(app: &AppHandle, slot_id: &str) -> Result<AppSetti
     if let Some(win) = app.get_webview_window(&label) {
         let _ = win.close();
     }
-    mark_generator_closed(app, slot_id)
+    update_generator_open(app, slot_id, false)
 }
 
 #[cfg(test)]
@@ -443,81 +405,155 @@ mod tests {
         assert!(!is_close_sentinel_url(&normal));
     }
 
-    #[test]
-    fn finalize_promotes_staged_file_and_replaces_existing_target() {
-        let dir = tempfile::TempDir::new().unwrap();
-        let target = dir.path().join("trymode.stormmap");
-        let staged = build_staging_download_path(&target);
+    use std::fs;
+    use tempfile::TempDir;
 
-        std::fs::write(&target, b"old-map-data").unwrap();
-        std::fs::write(&staged, b"new-map-data").unwrap();
+    fn leftovers(dir: &Path) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
+            .collect();
+        names.sort();
+        names
+    }
 
-        let result = finalize_generator_download(true, None, &staged, &target);
-        assert!(result.is_ok(), "expected Ok, got: {result:?}");
-        assert_eq!(std::fs::read(&target).unwrap(), b"new-map-data");
-        assert!(!staged.exists(), "staged file should be removed");
+    fn session_with_existing_target(tmp: &TempDir) -> (GeneratorDownloadSession, PathBuf) {
+        let target = tmp.path().join("maps").join("trymode.stormmap");
+        fs::create_dir_all(target.parent().unwrap()).unwrap();
+        fs::write(&target, b"old-map-data").unwrap();
+        (GeneratorDownloadSession::new(target.clone()), target)
     }
 
     #[test]
-    fn finalize_promotes_alternate_reported_path_and_cleans_up() {
-        let dir = tempfile::TempDir::new().unwrap();
-        let target_dir = dir.path().join("maps");
-        let target = target_dir.join("trymode.stormmap");
-        let staged = build_staging_download_path(&target);
-        let reported = dir.path().join("webview-download.stormmap");
+    fn installs_staged_download_over_existing_target() {
+        let tmp = TempDir::new().unwrap();
+        let (mut session, target) = session_with_existing_target(&tmp);
 
-        std::fs::create_dir_all(&target_dir).unwrap();
-        std::fs::write(&target, b"old-map-data").unwrap();
-        std::fs::write(&staged, b"leftover-staged").unwrap();
-        std::fs::write(&reported, b"reported-map-data").unwrap();
+        let staging = session.on_requested();
+        fs::write(&staging, b"new-map-data").unwrap();
+        session.on_finished(true, Some(staging)).install().unwrap();
 
-        let result = finalize_generator_download(true, Some(&reported), &staged, &target);
-        assert!(result.is_ok(), "expected Ok, got: {result:?}");
-        assert_eq!(std::fs::read(&target).unwrap(), b"reported-map-data");
-        assert!(!reported.exists(), "reported file should be removed");
-        assert!(!staged.exists(), "staged file should be cleaned up");
+        assert_eq!(fs::read(&target).unwrap(), b"new-map-data");
+        assert_eq!(
+            leftovers(target.parent().unwrap()),
+            vec!["trymode.stormmap"]
+        );
     }
 
     #[test]
-    fn finalize_fails_when_staged_missing_and_preserves_existing_target() {
-        let dir = tempfile::TempDir::new().unwrap();
-        let target = dir.path().join("trymode.stormmap");
-        let staged = build_staging_download_path(&target);
+    fn installs_download_reported_at_a_different_path_and_cleans_both() {
+        let tmp = TempDir::new().unwrap();
+        let (mut session, target) = session_with_existing_target(&tmp);
+        let reported = tmp.path().join("webview-download.stormmap");
 
-        std::fs::write(&target, b"existing-map-data").unwrap();
+        let staging = session.on_requested();
+        fs::write(&staging, b"leftover-staged").unwrap();
+        fs::write(&reported, b"reported-map-data").unwrap();
+        session
+            .on_finished(true, Some(reported.clone()))
+            .install()
+            .unwrap();
 
-        let result = finalize_generator_download(true, None, &staged, &target);
-        assert!(result.is_err(), "expected Err when staged file is missing");
-        assert_eq!(std::fs::read(&target).unwrap(), b"existing-map-data");
+        assert_eq!(fs::read(&target).unwrap(), b"reported-map-data");
+        assert!(!reported.exists());
+        assert_eq!(
+            leftovers(target.parent().unwrap()),
+            vec!["trymode.stormmap"]
+        );
     }
 
     #[test]
-    fn finalize_fails_on_empty_staged_file_and_preserves_existing_target() {
-        let dir = tempfile::TempDir::new().unwrap();
-        let target = dir.path().join("trymode.stormmap");
-        let staged = build_staging_download_path(&target);
+    fn second_request_discards_first_staging_file() {
+        let tmp = TempDir::new().unwrap();
+        let (mut session, target) = session_with_existing_target(&tmp);
 
-        std::fs::write(&target, b"existing-map-data").unwrap();
-        std::fs::write(&staged, b"").unwrap();
+        let first = session.on_requested();
+        fs::write(&first, b"abandoned").unwrap();
+        let second = session.on_requested();
+        assert_ne!(first, second);
+        assert!(!first.exists());
 
-        let result = finalize_generator_download(true, Some(&staged), &staged, &target);
-        assert!(result.is_err(), "expected Err for 0-byte download");
-        assert!(!staged.exists(), "0-byte staging file should be deleted");
-        assert_eq!(std::fs::read(&target).unwrap(), b"existing-map-data");
+        fs::write(&second, b"second-map").unwrap();
+        session.on_finished(true, Some(second)).install().unwrap();
+        assert_eq!(fs::read(&target).unwrap(), b"second-map");
+        assert_eq!(
+            leftovers(target.parent().unwrap()),
+            vec!["trymode.stormmap"]
+        );
     }
 
     #[test]
-    fn finalize_fails_when_download_unsuccessful_and_preserves_existing_target() {
-        let dir = tempfile::TempDir::new().unwrap();
-        let target = dir.path().join("trymode.stormmap");
-        let staged = build_staging_download_path(&target);
+    fn finished_without_request_fails_and_keeps_target() {
+        let tmp = TempDir::new().unwrap();
+        let (mut session, target) = session_with_existing_target(&tmp);
 
-        std::fs::write(&target, b"existing-map-data").unwrap();
-        std::fs::write(&staged, b"partial-download").unwrap();
+        let err = session.on_finished(true, None).install().unwrap_err();
 
-        let result = finalize_generator_download(false, Some(&staged), &staged, &target);
-        assert!(result.is_err(), "expected Err when success is false");
-        assert!(!staged.exists(), "staged file should be deleted on failure");
-        assert_eq!(std::fs::read(&target).unwrap(), b"existing-map-data");
+        assert!(err.contains("missing or empty"));
+        assert_eq!(fs::read(&target).unwrap(), b"old-map-data");
+    }
+
+    #[test]
+    fn empty_download_fails_cleans_staging_and_keeps_target() {
+        let tmp = TempDir::new().unwrap();
+        let (mut session, target) = session_with_existing_target(&tmp);
+
+        let staging = session.on_requested();
+        fs::write(&staging, b"").unwrap();
+        let err = session
+            .on_finished(true, Some(staging))
+            .install()
+            .unwrap_err();
+
+        assert!(err.contains("missing or empty"));
+        assert_eq!(fs::read(&target).unwrap(), b"old-map-data");
+        assert_eq!(
+            leftovers(target.parent().unwrap()),
+            vec!["trymode.stormmap"]
+        );
+    }
+
+    #[test]
+    fn interrupted_download_fails_cleans_staging_and_keeps_target() {
+        let tmp = TempDir::new().unwrap();
+        let (mut session, target) = session_with_existing_target(&tmp);
+
+        let staging = session.on_requested();
+        fs::write(&staging, b"partial-download").unwrap();
+        let err = session
+            .on_finished(false, Some(staging))
+            .install()
+            .unwrap_err();
+
+        assert!(err.contains("interrupted"));
+        assert_eq!(fs::read(&target).unwrap(), b"old-map-data");
+        assert_eq!(
+            leftovers(target.parent().unwrap()),
+            vec!["trymode.stormmap"]
+        );
+    }
+
+    #[test]
+    fn closing_mid_download_removes_staging_file() {
+        let tmp = TempDir::new().unwrap();
+        let (mut session, target) = session_with_existing_target(&tmp);
+
+        let staging = session.on_requested();
+        fs::write(&staging, b"partial").unwrap();
+        session.on_closed();
+
+        assert!(!staging.exists());
+        assert_eq!(fs::read(&target).unwrap(), b"old-map-data");
+    }
+
+    #[test]
+    fn install_finished_payload_names_the_slot() {
+        let ok = install_finished_payload(Ok(()), "Try Mode");
+        assert!(ok.success);
+        assert!(ok.message.contains("launch Try Mode"));
+
+        let err = install_finished_payload(Err("boom".into()), "Try Mode");
+        assert!(!err.success);
+        assert_eq!(err.message, "boom");
     }
 }

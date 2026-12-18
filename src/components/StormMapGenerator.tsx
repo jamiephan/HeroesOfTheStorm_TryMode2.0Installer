@@ -6,6 +6,7 @@ import { IconClose, IconLaunch } from './shared/Icons';
 export default function StormMapGenerator() {
   const {
     state,
+    slots,
     confirmIfSlotInstalled,
     updateSettings,
     openStormMapGenerator,
@@ -43,7 +44,7 @@ export default function StormMapGenerator() {
       <Table bordered hover responsive className="align-middle mb-0">
         <thead>
           <tr>
-            {state.mapSlots.map((slot) => (
+            {slots.map((slot) => (
               <th key={slot.id} className="text-center">
                 {slot.name}
               </th>
@@ -52,11 +53,10 @@ export default function StormMapGenerator() {
         </thead>
         <tbody>
           <tr>
-            {state.mapSlots.map((slot) => {
-              const isOpen = settings.activeStormMapGeneratorWindows.includes(slot.id);
+            {slots.map((slot) => {
               return (
                 <td key={slot.id} className="text-center">
-                  {!isOpen ? (
+                  {!slot.generatorOpen ? (
                     <Button
                       variant="primary"
                       size="sm"
