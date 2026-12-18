@@ -303,12 +303,6 @@ pub async fn install_app_update(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn open_devtools(window: tauri::WebviewWindow) -> Result<(), String> {
-    window.open_devtools();
-    Ok(())
-}
-
-#[tauri::command]
 pub fn close_app(app: AppHandle, state: State<'_, AppState>) {
     state.cleanup_temp_maps();
     app.exit(0);

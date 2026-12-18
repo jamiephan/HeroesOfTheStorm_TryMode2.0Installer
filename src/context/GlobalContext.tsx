@@ -218,7 +218,6 @@ export interface GlobalContextValue {
   checkForUpdates: () => Promise<void>;
   installUpdate: () => Promise<void>;
   closeUpdateModal: () => void;
-  openDevtools: () => Promise<void>;
   closeApp: () => Promise<void>;
 }
 
@@ -590,14 +589,6 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'CLOSE_UPDATE_MODAL' });
   }, []);
 
-  const openDevtools = useCallback(async () => {
-    try {
-      await tauriApi.openDevtools();
-    } catch (err) {
-      showDialog('Error', formatError(err));
-    }
-  }, [showDialog]);
-
   const closeApp = useCallback(async () => {
     await tauriApi.closeApp();
   }, []);
@@ -627,7 +618,6 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
       checkForUpdates,
       installUpdate,
       closeUpdateModal,
-      openDevtools,
       closeApp,
     }),
     [
@@ -654,7 +644,6 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
       checkForUpdates,
       installUpdate,
       closeUpdateModal,
-      openDevtools,
       closeApp,
     ],
   );

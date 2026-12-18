@@ -299,9 +299,6 @@ describe('App UI integration', () => {
     await user.click(screen.getByRole('button', { name: 'Browse' }));
     expect(invokeMock).toHaveBeenCalledWith('pick_heroes_folder');
 
-    await user.click(screen.getByRole('button', { name: 'Open DevTools' }));
-    expect(invokeMock).toHaveBeenCalledWith('open_devtools');
-
     await user.click(screen.getByRole('button', { name: 'Auto-Detect' }));
     expect(invokeMock).toHaveBeenCalledWith('redetect_heroes_path');
     expect(await screen.findByText('Heroes of the Storm Detected')).toBeInTheDocument();

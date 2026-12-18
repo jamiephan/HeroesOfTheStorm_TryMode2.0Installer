@@ -149,7 +149,6 @@ pub fn run() {
             commands::close_storm_map_generator,
             commands::check_app_update,
             commands::install_app_update,
-            commands::open_devtools,
             commands::close_app,
         ])
         .build(tauri::generate_context!())
