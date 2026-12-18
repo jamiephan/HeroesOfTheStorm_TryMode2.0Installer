@@ -136,16 +136,13 @@ export default function MapTable() {
       </div>
     );
   } else {
-    const releaseTitle = release.name || release.tag_name;
-    const relativeTime = formatRelativeTime(release.published_at);
-
     content = (
       <div className="map-table-container">
         <Table bordered hover responsive className="align-middle mb-0">
           <thead>
             <tr>
               <th colSpan={totalColumns}>
-                <div className="d-flex align-items-center flex-wrap gap-2">
+                <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
                   <div className="d-flex align-items-center gap-2">
                     <Form.Label
                       htmlFor="map-filter-input"
@@ -165,53 +162,66 @@ export default function MapTable() {
                       onBlur={handleFilterBlur}
                     />
                   </div>
-                  <Dropdown>
-                    <Dropdown.Toggle
-                      variant="secondary"
+                  <div className="d-flex align-items-center flex-wrap gap-2">
+                    <Dropdown>
+                      <Dropdown.Toggle
+                        variant="secondary"
+                        size="sm"
+                        id="install-local-map-dropdown"
+                        className="d-inline-flex align-items-center gap-1"
+                      >
+                        <IconFileUp size={16} />
+                        <span>Install Local Map File</span>
+                      </Dropdown.Toggle>
+                      <Dropdown.Menu
+                        popperConfig={FIXED_POPPER_CONFIG}
+                        style={{ position: 'fixed' }}
+                      >
+                        {state.mapSlots.map((slot) => (
+                          <Dropdown.Item key={slot.id} onClick={() => handlePickLocalFile(slot)}>
+                            {slot.name}
+                          </Dropdown.Item>
+                        ))}
+                      </Dropdown.Menu>
+                    </Dropdown>
+                    <Button
+                      variant="outline-light"
                       size="sm"
-                      id="install-local-map-dropdown"
+                      disabled={isLoading}
                       className="d-inline-flex align-items-center gap-1"
+                      onClick={() => void loadRelease()}
                     >
-                      <IconFileUp size={16} />
-                      <span>Install Local Map File</span>
-                    </Dropdown.Toggle>
-                    <Dropdown.Menu popperConfig={FIXED_POPPER_CONFIG} style={{ position: 'fixed' }}>
-                      {state.mapSlots.map((slot) => (
-                        <Dropdown.Item key={slot.id} onClick={() => handlePickLocalFile(slot)}>
-                          {slot.name}
-                        </Dropdown.Item>
-                      ))}
-                    </Dropdown.Menu>
-                  </Dropdown>
-                  <Button
-                    variant="outline-light"
-                    size="sm"
-                    disabled={isLoading}
-                    className="d-inline-flex align-items-center gap-1"
-                    onClick={() => void loadRelease()}
-                  >
-                    <span className="icon-swap" aria-hidden={!isLoading}>
-                      <span
-                        className={`icon-swap-item ${!isLoading ? 'icon-swap-item-active' : ''}`}
-                      >
-                        <IconRefresh size={16} />
+                      <span className="icon-swap" aria-hidden={!isLoading}>
+                        <span
+                          className={`icon-swap-item ${!isLoading ? 'icon-swap-item-active' : ''}`}
+                        >
+                          <IconRefresh size={16} />
+                        </span>
+                        <span
+                          className={`icon-swap-item ${isLoading ? 'icon-swap-item-active' : ''}`}
+                        >
+                          <Spinner
+                            animation="border"
+                            size="sm"
+                            role={isLoading ? 'status' : undefined}
+                          />
+                        </span>
                       </span>
-                      <span
-                        className={`icon-swap-item ${isLoading ? 'icon-swap-item-active' : ''}`}
-                      >
-                        <Spinner
-                          animation="border"
-                          size="sm"
-                          role={isLoading ? 'status' : undefined}
-                        />
+                      <span className="btn-label-swap">
+                        <span
+                          className={isLoading ? 'btn-label-swap-hidden' : undefined}
+                          aria-hidden={isLoading}
+                        >
+                          Refresh
+                        </span>
+                        <span
+                          className={!isLoading ? 'btn-label-swap-hidden' : undefined}
+                          aria-hidden={!isLoading}
+                        >
+                          Refreshing...
+                        </span>
                       </span>
-                    </span>
-                    <span>{isLoading ? 'Refreshing...' : 'Refresh'}</span>
-                  </Button>
-                  <div className="ms-auto small text-body-secondary fw-normal">
-                    Latest Release:{' '}
-                    <ExternalLink href={release.html_url}>{releaseTitle}</ExternalLink>
-                    {relativeTime ? ` (${relativeTime})` : ''}
+                    </Button>
                   </div>
                 </div>
               </th>
@@ -286,8 +296,28 @@ export default function MapTable() {
     );
   }
 
+  const releaseTitle = release ? release.name || release.tag_name : null;
+  const relativeTime = release ? formatRelativeTime(release.published_at) : null;
+
   return (
     <>
+      <div className="d-flex align-items-baseline justify-content-between flex-wrap gap-2 mb-3">
+        <h2 className="h4 mb-0">Download / Install</h2>
+        {release && releaseTitle && (
+          <div className="release-meta">
+            <span>Latest release:</span>
+            <ExternalLink href={release.html_url}>{releaseTitle}</ExternalLink>
+            {relativeTime && (
+              <>
+                <span className="release-meta-sep" aria-hidden="true">
+                  ·
+                </span>
+                <span>{relativeTime}</span>
+              </>
+            )}
+          </div>
+        )}
+      </div>
       {settings?.showMapInstallDescription && <MapTableHelp />}
       {content}
     </>

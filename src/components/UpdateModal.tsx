@@ -3,7 +3,6 @@ import { useGlobalContext } from '../context/GlobalContext';
 import {
   IconAlertCircle,
   IconCheckCircle,
-  IconClose,
   IconDownload,
   IconInfoCircle,
   IconLaunch,
@@ -28,6 +27,8 @@ export default function UpdateModal() {
       ? Math.min(100, Math.round((updateProgress.downloaded / updateProgress.total) * 100))
       : undefined;
 
+  const isStacked = state.settingsModalOpen;
+
   return (
     <Modal
       show={updateModalOpen}
@@ -35,6 +36,8 @@ export default function UpdateModal() {
       centered
       backdrop={isInstallingUpdate ? 'static' : true}
       keyboard={!isInstallingUpdate}
+      className={isStacked ? 'modal-stacked' : undefined}
+      backdropClassName={isStacked ? 'modal-backdrop-stacked' : undefined}
     >
       <Modal.Header closeButton={!isInstallingUpdate}>
         <Modal.Title className="d-inline-flex align-items-center gap-2">
@@ -98,52 +101,45 @@ export default function UpdateModal() {
           </div>
         )}
       </Modal.Body>
-      <Modal.Footer>
-        {!isCheckingUpdate && !isInstallingUpdate && (
-          <Button
-            variant="secondary"
-            className="d-inline-flex align-items-center gap-1"
-            onClick={() => void checkForUpdates()}
-          >
-            <IconRefresh />
-            <span>Check Again</span>
-          </Button>
-        )}
-
-        {!isCheckingUpdate &&
-          updateResult?.updateAvailable &&
-          (updateResult.canAutoInstall ? (
+      {!isCheckingUpdate && (!isInstallingUpdate || Boolean(updateResult?.updateAvailable)) && (
+        <Modal.Footer>
+          {!isInstallingUpdate && (
             <Button
-              variant="primary"
+              variant="secondary"
+              size="sm"
               className="d-inline-flex align-items-center gap-1"
-              disabled={isInstallingUpdate}
-              onClick={() => void installUpdate()}
+              onClick={() => void checkForUpdates()}
             >
-              <IconDownload />
-              <span>Download &amp; Install</span>
+              <IconRefresh size={16} />
+              <span>Check Again</span>
             </Button>
-          ) : (
-            <Button
-              variant="primary"
-              className="d-inline-flex align-items-center gap-1"
-              onClick={() => void openExternalUrl(updateResult.releaseUrl)}
-            >
-              <IconLaunch />
-              <span>Open GitHub Release</span>
-            </Button>
-          ))}
+          )}
 
-        {!isInstallingUpdate && (
-          <Button
-            variant="outline-light"
-            className="d-inline-flex align-items-center gap-1"
-            onClick={closeUpdateModal}
-          >
-            <IconClose />
-            <span>Close</span>
-          </Button>
-        )}
-      </Modal.Footer>
+          {updateResult?.updateAvailable &&
+            (updateResult.canAutoInstall ? (
+              <Button
+                variant="primary"
+                size="sm"
+                className="d-inline-flex align-items-center gap-1"
+                disabled={isInstallingUpdate}
+                onClick={() => void installUpdate()}
+              >
+                <IconDownload size={16} />
+                <span>Download &amp; Install</span>
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                size="sm"
+                className="d-inline-flex align-items-center gap-1"
+                onClick={() => void openExternalUrl(updateResult.releaseUrl)}
+              >
+                <IconLaunch size={16} />
+                <span>Open GitHub Release</span>
+              </Button>
+            ))}
+        </Modal.Footer>
+      )}
     </Modal>
   );
 }

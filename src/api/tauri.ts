@@ -42,6 +42,7 @@ export const tauriApi = {
     invoke<AppSettings>('close_storm_map_generator', { slotId }),
   checkAppUpdate: () => invoke<UpdateCheckResult>('check_app_update'),
   installAppUpdate: () => invoke<void>('install_app_update'),
+  openDevtools: () => invoke<void>('open_devtools'),
   closeApp: () => invoke<void>('close_app'),
 
   onSettingsUpdated: (handler: (settings: AppSettings) => void): Promise<UnlistenFn> =>

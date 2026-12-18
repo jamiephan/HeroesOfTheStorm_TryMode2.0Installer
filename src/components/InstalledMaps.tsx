@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Button, Table } from 'react-bootstrap';
 import { useGlobalContext } from '../context/GlobalContext';
+import type { MapSlot } from '../types';
 import { IconFolderOpen, IconPlay, IconTrash } from './shared/Icons';
 
 export default function InstalledMaps() {
@@ -12,9 +14,23 @@ export default function InstalledMaps() {
   } = useGlobalContext();
 
   const settings = state.settings;
+  const installedSlots = settings
+    ? state.mapSlots.filter((slot) => settings.installedMaps.includes(slot.id))
+    : [];
+
+  const [cachedSlots, setCachedSlots] = useState<MapSlot[]>(installedSlots);
+  if (
+    installedSlots.length > 0 &&
+    (installedSlots.length !== cachedSlots.length ||
+      installedSlots.some((slot, idx) => cachedSlots[idx]?.id !== slot.id))
+  ) {
+    setCachedSlots(installedSlots);
+  }
+
   if (!settings) return null;
 
-  const installedSlots = state.mapSlots.filter((slot) => settings.installedMaps.includes(slot.id));
+  const renderedSlots = installedSlots.length > 0 ? installedSlots : cachedSlots;
+  if (renderedSlots.length === 0) return null;
 
   return (
     <Table bordered hover responsive className="align-middle mb-0">
@@ -25,7 +41,7 @@ export default function InstalledMaps() {
         </tr>
       </thead>
       <tbody>
-        {installedSlots.map((slot) => (
+        {renderedSlots.map((slot) => (
           <tr key={slot.id}>
             <td>{slot.name}</td>
             <td className="text-end text-nowrap">

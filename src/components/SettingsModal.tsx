@@ -10,7 +10,6 @@ export default function SettingsModal() {
   const { state, closeSettingsModal, checkForUpdates } = useGlobalContext();
 
   const handleCheckForUpdates = () => {
-    closeSettingsModal();
     void checkForUpdates();
   };
 

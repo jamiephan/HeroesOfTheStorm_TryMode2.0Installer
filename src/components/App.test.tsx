@@ -299,9 +299,24 @@ describe('App UI integration', () => {
     await user.click(screen.getByRole('button', { name: 'Browse' }));
     expect(invokeMock).toHaveBeenCalledWith('pick_heroes_folder');
 
+    await user.click(screen.getByRole('button', { name: 'Open DevTools' }));
+    expect(invokeMock).toHaveBeenCalledWith('open_devtools');
+
     await user.click(screen.getByRole('button', { name: 'Auto-Detect' }));
     expect(invokeMock).toHaveBeenCalledWith('redetect_heroes_path');
     expect(await screen.findByText('Heroes of the Storm Detected')).toBeInTheDocument();
+
+    const dialogs = screen.getAllByRole('dialog');
+    const alertDialog = dialogs.find((el) =>
+      el.textContent?.includes('Heroes of the Storm Detected'),
+    );
+    expect(alertDialog).toBeDefined();
+    expect(alertDialog).toHaveClass('modal-stacked');
+    expect(alertDialog!.querySelector('.modal-header .btn-close')).not.toBeNull();
+    const alertFooterClose = Array.from(alertDialog!.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Close',
+    );
+    expect(alertFooterClose).toBeUndefined();
   });
 
   it('filters map rows live, renders empty filter state, and confirms before deleting installed maps', async () => {
@@ -322,6 +337,7 @@ describe('App UI integration', () => {
 
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Confirm delete custom Try Mode?')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).not.toHaveClass('modal-stacked');
 
     await user.click(screen.getByRole('button', { name: 'OK' }));
     await waitFor(() => {
@@ -355,8 +371,19 @@ describe('App UI integration', () => {
     expect(screen.getByText('Added arm64 builds')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open GitHub Release' })).toBeInTheDocument();
 
-    const dialog = screen.getByRole('dialog');
-    expect(dialog.querySelector('[role="alert"]')).toBeNull();
+    const dialogs = screen.getAllByRole('dialog');
+    expect(dialogs).toHaveLength(2);
+    expect(dialogs.some((el) => el.textContent?.includes('Installation Folder'))).toBe(true);
+
+    const updateDialog = dialogs.find((el) => el.textContent?.includes('Added arm64 builds'));
+    expect(updateDialog).toBeDefined();
+    expect(updateDialog).toHaveClass('modal-stacked');
+    expect(updateDialog!.querySelector('[role="alert"]')).toBeNull();
+    expect(updateDialog!.querySelector('.modal-header .btn-close')).not.toBeNull();
+    const updateFooterClose = Array.from(updateDialog!.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Close',
+    );
+    expect(updateFooterClose).toBeUndefined();
   });
 
   it('automatically checks for updates on startup and only opens the modal when a new version is available', async () => {
@@ -375,7 +402,85 @@ describe('App UI integration', () => {
 
     expect(await screen.findByText('v2.1.0')).toBeInTheDocument();
     expect(screen.getByText('Startup update notes')).toBeInTheDocument();
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toBeInTheDocument();
+    expect(dialog).not.toHaveClass('modal-stacked');
+  });
+
+  it('disables Auto-Detect and shows loading popup while running, then re-enables on result or error', async () => {
+    let resolveDetect!: (value: unknown) => void;
+    let rejectDetect!: (reason?: unknown) => void;
+    let callCount = 0;
+
+    const baseImpl = invokeMock.getMockImplementation()!;
+    invokeMock.mockImplementation((cmd: string, args?: Record<string, unknown>) => {
+      if (cmd === 'redetect_heroes_path') {
+        callCount += 1;
+        if (callCount === 1) {
+          return new Promise((resolve) => {
+            resolveDetect = resolve;
+          });
+        }
+        return new Promise((_resolve, reject) => {
+          rejectDetect = reject;
+        });
+      }
+      return baseImpl(cmd, args);
+    });
+
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText('Alterac Pass');
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+
+    const autoDetectBtn = await screen.findByRole('button', { name: 'Auto-Detect' });
+    expect(autoDetectBtn).not.toBeDisabled();
+
+    await user.click(autoDetectBtn);
+    expect(autoDetectBtn).toBeDisabled();
+    expect(
+      await screen.findByText('Searching for Heroes of the Storm installation...'),
+    ).toBeInTheDocument();
+    const loadingDialog = screen
+      .getAllByRole('dialog')
+      .find((el) => el.textContent?.includes('Searching for Heroes of the Storm installation...'))!;
+    expect(loadingDialog).toHaveClass('modal-stacked');
+    expect(within(loadingDialog).getByRole('status')).toBeInTheDocument();
+    expect(loadingDialog.querySelector('.modal-header .btn-close')).toBeNull();
+
+    resolveDetect({
+      settings: currentSettings,
+      detection: {
+        path: currentSettings.heroesPath,
+        source: 'productDb',
+        details: 'Detected via Battle.net Agent product.db',
+      },
+    });
+
+    await waitFor(() => {
+      expect(autoDetectBtn).not.toBeDisabled();
+    });
+    expect(await screen.findByText('Heroes of the Storm Detected')).toBeInTheDocument();
+
+    // Dismiss alert dialog, then test error path
+    const alertDialog = screen
+      .getAllByRole('dialog')
+      .find((el) => el.textContent?.includes('Heroes of the Storm Detected'))!;
+    await user.click(alertDialog.querySelector('.modal-header .btn-close') as HTMLElement);
+
+    await user.click(autoDetectBtn);
+    expect(autoDetectBtn).toBeDisabled();
+    expect(
+      await screen.findByText('Searching for Heroes of the Storm installation...'),
+    ).toBeInTheDocument();
+
+    rejectDetect('Detection failed');
+
+    await waitFor(() => {
+      expect(autoDetectBtn).not.toBeDisabled();
+    });
+    expect(await screen.findByText('Detection failed')).toBeInTheDocument();
   });
 
   it('stays silent on startup when update check fails with a network error', async () => {

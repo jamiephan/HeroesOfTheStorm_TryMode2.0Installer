@@ -25,6 +25,7 @@ export interface GlobalState {
   mapSlots: MapSlot[];
   dialog: DialogState;
   installingMap: InstallingMapInfo | null;
+  isRedetectingHeroesPath: boolean;
   settingsModalOpen: boolean;
   updateModalOpen: boolean;
   isCheckingUpdate: boolean;
@@ -37,6 +38,7 @@ export interface GlobalState {
 const emptyDialog: DialogState = {
   show: false,
   withYesNo: false,
+  isLoading: false,
   title: '',
   message: '',
   callback: undefined,
@@ -48,6 +50,7 @@ export const initialGlobalState: GlobalState = {
   mapSlots: [],
   dialog: emptyDialog,
   installingMap: null,
+  isRedetectingHeroesPath: false,
   settingsModalOpen: false,
   updateModalOpen: false,
   isCheckingUpdate: false,
@@ -62,6 +65,7 @@ export type GlobalAction =
   | { type: 'SET_SETTINGS'; settings: AppSettings }
   | { type: 'SHOW_DIALOG'; payload: Omit<DialogState, 'show'> }
   | { type: 'HIDE_DIALOG'; runCallback: boolean }
+  | { type: 'SET_REDETECTING_HEROES_PATH'; value: boolean }
   | { type: 'SET_INSTALLING_MAP'; info: InstallingMapInfo | null }
   | { type: 'OPEN_SETTINGS_MODAL' }
   | { type: 'CLOSE_SETTINGS_MODAL' }
@@ -94,6 +98,7 @@ export function globalReducer(state: GlobalState, action: GlobalAction): GlobalS
         dialog: {
           show: true,
           withYesNo: action.payload.withYesNo,
+          isLoading: Boolean(action.payload.isLoading),
           title: action.payload.title,
           message: action.payload.message,
           callback: action.payload.callback,
@@ -108,6 +113,11 @@ export function globalReducer(state: GlobalState, action: GlobalAction): GlobalS
       return {
         ...state,
         installingMap: action.info,
+      };
+    case 'SET_REDETECTING_HEROES_PATH':
+      return {
+        ...state,
+        isRedetectingHeroesPath: action.value,
       };
     case 'OPEN_SETTINGS_MODAL':
       return {
@@ -180,7 +190,7 @@ export interface GlobalContextValue {
   showDialog: (
     title: string,
     message: string,
-    options?: { withYesNo?: boolean; callback?: () => void },
+    options?: { withYesNo?: boolean; isLoading?: boolean; callback?: () => void },
   ) => void;
   confirmIfSlotInstalled: (
     slotId: string,
@@ -208,6 +218,7 @@ export interface GlobalContextValue {
   checkForUpdates: () => Promise<void>;
   installUpdate: () => Promise<void>;
   closeUpdateModal: () => void;
+  openDevtools: () => Promise<void>;
   closeApp: () => Promise<void>;
 }
 
@@ -223,17 +234,23 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(globalReducer, initialGlobalState);
   const updateCheckSeqRef = useRef(0);
   const settingsRequestSeqRef = useRef(0);
+  const isRedetectingRef = useRef(false);
   const settingsRef = useRef<AppSettings | null>(state.settings);
   settingsRef.current = state.settings;
 
   const showDialog = useCallback(
-    (title: string, message: string, options?: { withYesNo?: boolean; callback?: () => void }) => {
+    (
+      title: string,
+      message: string,
+      options?: { withYesNo?: boolean; isLoading?: boolean; callback?: () => void },
+    ) => {
       dispatch({
         type: 'SHOW_DIALOG',
         payload: {
           title,
           message,
           withYesNo: Boolean(options?.withYesNo),
+          isLoading: Boolean(options?.isLoading),
           callback: options?.callback,
         },
       });
@@ -362,6 +379,12 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
   }, [showDialog]);
 
   const redetectHeroesPath = useCallback(async () => {
+    if (isRedetectingRef.current) return;
+    isRedetectingRef.current = true;
+    dispatch({ type: 'SET_REDETECTING_HEROES_PATH', value: true });
+    showDialog('Auto-Detect', 'Searching for Heroes of the Storm installation...', {
+      isLoading: true,
+    });
     try {
       const res = await tauriApi.redetectHeroesPath();
       settingsRequestSeqRef.current += 1;
@@ -379,6 +402,9 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
       }
     } catch (err) {
       showDialog('Error', formatError(err));
+    } finally {
+      isRedetectingRef.current = false;
+      dispatch({ type: 'SET_REDETECTING_HEROES_PATH', value: false });
     }
   }, [showDialog]);
 
@@ -564,6 +590,14 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'CLOSE_UPDATE_MODAL' });
   }, []);
 
+  const openDevtools = useCallback(async () => {
+    try {
+      await tauriApi.openDevtools();
+    } catch (err) {
+      showDialog('Error', formatError(err));
+    }
+  }, [showDialog]);
+
   const closeApp = useCallback(async () => {
     await tauriApi.closeApp();
   }, []);
@@ -593,6 +627,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
       checkForUpdates,
       installUpdate,
       closeUpdateModal,
+      openDevtools,
       closeApp,
     }),
     [
@@ -619,6 +654,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
       checkForUpdates,
       installUpdate,
       closeUpdateModal,
+      openDevtools,
       closeApp,
     ],
   );

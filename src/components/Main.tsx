@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Alert, Button } from 'react-bootstrap';
 import { useGlobalContext } from '../context/GlobalContext';
 import DragAndDropOverlay from './DragAndDropOverlay';
@@ -12,9 +13,22 @@ import { IconFolderOpen, IconRefresh, IconSettings } from './shared/Icons';
 export default function Main() {
   const { state, openSettingsModal, pickHeroesFolder, redetectHeroesPath } = useGlobalContext();
   const settings = state.settings;
+  const hasHeroesPath = Boolean(settings?.heroesPath);
+  const [sectionsAnimated, setSectionsAnimated] = useState(false);
+
+  useEffect(() => {
+    if (!hasHeroesPath) {
+      setSectionsAnimated(false);
+      return;
+    }
+    const rafId = requestAnimationFrame(() => {
+      setSectionsAnimated(true);
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [hasHeroesPath]);
 
   const dragEnabled = Boolean(
-    settings?.heroesPath &&
+    hasHeroesPath &&
     !state.dialog.show &&
     !state.installingMap &&
     !state.settingsModalOpen &&
@@ -54,6 +68,7 @@ export default function Main() {
                 variant="outline-light"
                 size="sm"
                 className="d-inline-flex align-items-center gap-1"
+                disabled={state.isRedetectingHeroesPath}
                 onClick={() => void redetectHeroesPath()}
               >
                 <IconRefresh size={16} />
@@ -63,21 +78,24 @@ export default function Main() {
           </Alert>
         )}
         {settings?.heroesPath && (
-          <div className="d-flex flex-column gap-4">
-            {settings.installedMaps.length > 0 && (
-              <section>
-                <h2 className="h4 mb-3">Installed Maps</h2>
-                <InstalledMaps />
-              </section>
-            )}
-            {settings.showStormMapGenerator && (
-              <section>
-                <h2 className="h4 mb-3">Storm Map Generator</h2>
-                <StormMapGenerator />
-              </section>
-            )}
+          <div className="d-flex flex-column">
+            <section
+              className="collapsible-section"
+              data-animated={sectionsAnimated ? 'true' : undefined}
+              hidden={settings.installedMaps.length === 0}
+            >
+              <h2 className="h4 mb-3">Installed Maps</h2>
+              <InstalledMaps />
+            </section>
+            <section
+              className="collapsible-section"
+              data-animated={sectionsAnimated ? 'true' : undefined}
+              hidden={!settings.showStormMapGenerator}
+            >
+              <h2 className="h4 mb-3">Storm Map Generator</h2>
+              <StormMapGenerator />
+            </section>
             <section>
-              <h2 className="h4 mb-3">Download / Install</h2>
               <MapTable />
             </section>
           </div>

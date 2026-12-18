@@ -1,7 +1,7 @@
 import { Button, Form } from 'react-bootstrap';
 import { useGlobalContext } from '../context/GlobalContext';
 import type { BooleanSettingKey } from '../types';
-import { IconFolderOpen, IconLaunch, IconRefresh } from './shared/Icons';
+import { IconFolderOpen, IconLaunch, IconRefresh, IconTerminal } from './shared/Icons';
 import OpenFolderButton from './shared/OpenFolderButton';
 
 interface PreferenceItem {
@@ -39,7 +39,8 @@ const PREFERENCE_ITEMS: PreferenceItem[] = [
 ];
 
 export default function Config() {
-  const { state, updateSettings, pickHeroesFolder, redetectHeroesPath } = useGlobalContext();
+  const { state, updateSettings, pickHeroesFolder, redetectHeroesPath, openDevtools } =
+    useGlobalContext();
   const settings = state.settings;
 
   return (
@@ -75,6 +76,7 @@ export default function Config() {
             variant="secondary"
             size="sm"
             className="d-inline-flex align-items-center gap-1"
+            disabled={state.isRedetectingHeroesPath}
             onClick={() => void redetectHeroesPath()}
           >
             <IconRefresh size={16} />
@@ -125,6 +127,32 @@ export default function Config() {
             );
           })}
         </div>
+
+        <section className="settings-section" aria-labelledby="settings-developer-heading">
+          <h6 id="settings-developer-heading" className="settings-section-title">
+            Developer
+          </h6>
+
+          <div className="settings-list">
+            <div className="settings-row">
+              <div className="settings-row-label">
+                <span className="settings-row-title">Developer Tools</span>
+                <span className="settings-row-description">
+                  Open the WebView inspector to debug UI or network issues.
+                </span>
+              </div>
+              <Button
+                variant="outline-light"
+                size="sm"
+                className="d-inline-flex align-items-center gap-1 flex-shrink-0"
+                onClick={() => void openDevtools()}
+              >
+                <IconTerminal size={16} />
+                <span>Open DevTools</span>
+              </Button>
+            </div>
+          </div>
+        </section>
       </section>
     </>
   );

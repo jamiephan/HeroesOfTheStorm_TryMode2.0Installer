@@ -108,6 +108,7 @@ export interface UpdateProgressEvent {
 export interface DialogState {
   show: boolean;
   withYesNo: boolean;
+  isLoading?: boolean;
   title: string;
   message: string;
   callback?: () => void;
