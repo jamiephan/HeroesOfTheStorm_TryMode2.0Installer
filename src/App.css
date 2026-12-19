@@ -316,7 +316,7 @@ li,
     block-size 280ms ease-out,
     opacity 220ms ease-out,
     padding-bottom 280ms ease-out;
-  transition-behavior: allow-discrete;
+  transition-behavior: allow-discrete !important;
 }
 
 @starting-style {
