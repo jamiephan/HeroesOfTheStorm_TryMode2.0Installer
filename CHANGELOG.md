@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.4.0](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/compare/v2.3.0...v2.4.0) (2026-12-19)
+
+
+### Features
+
+* Refactor config and models ([cdf192c](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/cdf192c25f138a089ea8995d4d2745678188f05c))
+* rollback devtools related ([4c578f8](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/4c578f8ced17aec106bb3f477e3a1b5f72b66ba6))
+* Updated dialog UI & alow to enable debug devtools ([a9817c7](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/a9817c73c17f1d821c7d10858efd68734e948996))
+
+
+### Bug Fixes
+
+* prevent transition-behavior reset due to LightningCSS minification ([1daf271](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/1daf271fd34c3ee889fe3f9cc7614366f7edf5d7))
+
 ## [2.3.0](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/compare/v2.2.0...v2.3.0) (2026-12-17)
 
 
