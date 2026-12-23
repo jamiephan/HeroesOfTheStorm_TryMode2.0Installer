@@ -16,7 +16,7 @@ A fast, native installer for [Heroes of the Storm - Try Mode 2.0](https://jamiep
 
 ## Installation
 
-Download the latest release (`v2.1.0`) from [GitHub Releases](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/releases/latest):
+Download the latest release from [GitHub Releases](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/releases/latest):
 
 | Platform | Architecture | Artifacts                                                                        |
 | -------- | ------------ | -------------------------------------------------------------------------------- |
