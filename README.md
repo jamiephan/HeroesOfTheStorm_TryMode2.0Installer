@@ -82,16 +82,18 @@ When configured, release builds sign updater artifacts and publish `latest.json`
 
 ### Main UI
 
-![Main UI](https://i.imgur.com/L2tJBsD.png)
+![Main UI](docs/screenshots/main.png)
 
-### Map Install List
+### Download Maps
 
-![Map List](https://i.imgur.com/rBhGb1B.png)
+![Download Maps](docs/screenshots/map-list.png)
 
 ### Settings
 
-![Settings](https://i.imgur.com/SW6zxlc.png)
+![Settings](docs/screenshots/settings.png)
 
-### Storm Map Generator Launcher
+### Storm Map Generator
 
-![Storm Map Generator launcher](https://i.imgur.com/n40QmR8.png)
+![Storm Map Generator in the Manage menu](docs/screenshots/storm-map-generator.png)
+
+![Storm Map Generator window](docs/screenshots/storm-map-generator-window.png)
