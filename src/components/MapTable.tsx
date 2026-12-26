@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Badge, Button, Form, Spinner, Table } from 'react-bootstrap';
+import {
+  Badge,
+  Button,
+  Dropdown,
+  Form,
+  OverlayTrigger,
+  Spinner,
+  Table,
+  Tooltip,
+} from 'react-bootstrap';
 import { tauriApi } from '../api/tauri';
 import { useGlobalContext } from '../context/GlobalContext';
 import type { MapSlot, OnlineMap, TryModeCatalog } from '../types';
@@ -12,7 +21,7 @@ import { IconDownload, IconPlay, IconRefresh } from './shared/Icons';
 const FILTER_DEBOUNCE_MS = 300;
 
 export default function MapTable() {
-  const { state, confirmReplaceMap, updateSettings, installMapOnline, launchOnlineMap } =
+  const { state, slots, confirmReplaceMap, updateSettings, installMapOnline, launchOnlineMap } =
     useGlobalContext();
 
   const settings = state.settings;
@@ -82,8 +91,6 @@ export default function MapTable() {
     confirmReplaceMap(slot, map.prettyName, () => void installMapOnline(slot, map));
   };
 
-  const totalColumns = 2 + state.mapSlots.length;
-
   let content = null;
 
   if (isLoading && !release) {
@@ -105,38 +112,26 @@ export default function MapTable() {
   } else {
     content = (
       <div className="map-table-container">
-        <div className="d-flex align-items-center gap-2 mb-3">
-          <Form.Label htmlFor="map-filter-input" className="mb-0 text-nowrap small">
-            Filter:
-          </Form.Label>
-          <Form.Control
-            id="map-filter-input"
-            type="text"
-            size="sm"
-            className="w-auto"
-            placeholder="Alterac Pass"
-            aria-label="Filter maps"
-            value={filterText}
-            onChange={(e) => handleFilterChange(e.target.value)}
-            onBlur={handleFilterBlur}
-          />
-        </div>
-        <Table hover responsive className="align-middle mb-0">
+        <Form.Control
+          type="search"
+          className="mb-3"
+          placeholder="Search maps"
+          aria-label="Search maps"
+          value={filterText}
+          onChange={(e) => handleFilterChange(e.target.value)}
+          onBlur={handleFilterBlur}
+        />
+        <Table hover className="align-middle mb-0">
           <thead>
             <tr>
-              <th>Map Name</th>
-              <th className="text-center">Run Directly</th>
-              {state.mapSlots.map((slot) => (
-                <th key={slot.id} className="text-center">
-                  {slot.name}
-                </th>
-              ))}
+              <th>Map</th>
+              <th className="text-end">Actions</th>
             </tr>
           </thead>
           <tbody>
             {filteredMaps.length === 0 ? (
               <tr>
-                <td colSpan={totalColumns} className="text-center text-body-secondary py-4">
+                <td colSpan={2} className="text-center text-body-secondary py-4">
                   No maps match &quot;{filterText}&quot;.
                 </td>
               </tr>
@@ -148,31 +143,60 @@ export default function MapTable() {
                       <span>{map.displayName}</span>
                       {map.isAi && (
                         <Badge bg="light" text="dark" className="ms-2">
-                          AI
+                          AI players
                         </Badge>
                       )}
                     </td>
-                    <td className="text-center text-nowrap">
-                      <IconButton
-                        variant="secondary"
-                        onClick={() => void launchOnlineMap(map)}
-                        icon={<IconPlay />}
-                      >
-                        Run
-                      </IconButton>
-                    </td>
-                    {state.mapSlots.map((slot) => (
-                      <td key={`${slot.id}-${map.assetName}`} className="text-center text-nowrap">
-                        <IconButton
-                          variant="primary"
-                          disabled={state.installingMap !== null}
-                          onClick={() => handleInstallOnline(slot, map)}
-                          icon={<IconDownload />}
+                    <td className="text-nowrap">
+                      <div className="d-flex justify-content-end gap-2">
+                        <OverlayTrigger
+                          placement="left"
+                          overlay={
+                            <Tooltip id={`run-${map.assetName}-tooltip`}>
+                              Play without installing. Some things, such as talents, may not load.
+                            </Tooltip>
+                          }
                         >
-                          Install
-                        </IconButton>
-                      </td>
-                    ))}
+                          <IconButton
+                            variant="secondary"
+                            aria-label={`Run ${map.prettyName}`}
+                            onClick={() => void launchOnlineMap(map)}
+                            icon={<IconPlay />}
+                          >
+                            Run
+                          </IconButton>
+                        </OverlayTrigger>
+                        <Dropdown align="end">
+                          <Dropdown.Toggle
+                            variant="primary"
+                            size="sm"
+                            id={`install-${map.assetName}`}
+                            aria-label={`Install ${map.prettyName}`}
+                            disabled={state.installingMap !== null}
+                          >
+                            <IconDownload className="me-1" />
+                            Install
+                          </Dropdown.Toggle>
+                          <Dropdown.Menu className="border border-1 border-primary">
+                            <Dropdown.Header>Install to</Dropdown.Header>
+                            {slots.map((slot) => (
+                              <Dropdown.Item
+                                key={slot.id}
+                                className="d-flex align-items-center justify-content-between gap-3"
+                                onClick={() => handleInstallOnline(slot, map)}
+                              >
+                                {slot.name}
+                                {slot.installed && (
+                                  <Badge bg="light" text="dark">
+                                    Custom map
+                                  </Badge>
+                                )}
+                              </Dropdown.Item>
+                            ))}
+                          </Dropdown.Menu>
+                        </Dropdown>
+                      </div>
+                    </td>
                   </tr>
                 );
               })
@@ -189,7 +213,7 @@ export default function MapTable() {
   return (
     <>
       <div className="d-flex align-items-baseline justify-content-between flex-wrap gap-2 mb-3">
-        <h2 className="h4 mb-0">Download / Install</h2>
+        <h2 className="h4 mb-0">Download Maps</h2>
         {release && (
           <div className="d-flex flex-wrap align-items-center gap-1 small text-body-secondary">
             {releaseTitle && (

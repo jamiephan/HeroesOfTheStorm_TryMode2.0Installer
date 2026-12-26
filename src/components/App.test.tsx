@@ -103,6 +103,17 @@ async function chooseFromManage(
   await user.click(row.getByRole('button', { name: item }));
 }
 
+/** Opens a downloadable map's Install menu and picks the map slot to install to. */
+async function installTo(
+  user: ReturnType<typeof userEvent.setup>,
+  mapName: string,
+  slotName: RegExp,
+) {
+  const toggle = screen.getByRole('button', { name: `Install ${mapName}` });
+  await user.click(toggle);
+  await user.click(within(toggle.closest('tr')!).getByRole('button', { name: slotName }));
+}
+
 describe('App UI integration', () => {
   let currentSettings: AppSettings;
   let updateCheckResponse: UpdateCheckResult;
@@ -434,7 +445,7 @@ describe('App UI integration', () => {
 
     await screen.findByText('Alterac Pass');
 
-    const filterInput = screen.getByLabelText('Filter maps');
+    const filterInput = screen.getByLabelText('Search maps');
     await user.type(filterInput, 'Cursed');
 
     expect(screen.queryByText('Alterac Pass')).not.toBeInTheDocument();
@@ -662,7 +673,7 @@ describe('App UI integration', () => {
 
     await screen.findByText('Alterac Pass');
 
-    const filterInput = screen.getByLabelText('Filter maps');
+    const filterInput = screen.getByLabelText('Search maps');
     await user.type(filterInput, 'Cursed');
 
     expect(screen.queryByText('Alterac Pass')).not.toBeInTheDocument();
@@ -744,12 +755,35 @@ describe('App UI integration', () => {
       expect(invokeMock).toHaveBeenCalledWith('delete_map', { slotId: 'trymode' });
     });
   });
+  it('marks the slots with a custom map in the Install menu', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText('Alterac Pass');
+
+    const toggle = screen.getByRole('button', { name: 'Install Alterac Pass' });
+    await user.click(toggle);
+    const row = within(toggle.closest('tr')!);
+    expect(row.getByRole('button', { name: /^Try Mode/ })).toHaveTextContent('Custom map');
+    expect(row.getByRole('button', { name: /^Tutorial: Beginner/ })).not.toHaveTextContent(
+      'Custom map',
+    );
+  });
+
+  it('warns about running a map without installing it in a tooltip', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText('Alterac Pass');
+
+    await user.hover(screen.getByRole('button', { name: 'Run Alterac Pass' }));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/talents, may not load/);
+  });
+
   it('installs an online map by asset name after confirming the override', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     await screen.findByText('Alterac Pass');
-    await user.click(screen.getAllByRole('button', { name: 'Install' })[0]);
+    await installTo(user, 'Alterac Pass', /^Try Mode/);
     expect(await screen.findByText('Replace Installed Map?')).toBeInTheDocument();
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Replace' }));
 
@@ -785,7 +819,7 @@ describe('App UI integration', () => {
     await screen.findByText('Alterac Pass');
     expect(slotRow('Tutorial: Beginner').getByText('Official map')).toBeInTheDocument();
 
-    await user.click(screen.getAllByRole('button', { name: 'Install' })[0]);
+    await installTo(user, 'Alterac Pass', /^Try Mode/);
     await waitFor(() => expect(resolveInstall).toBeDefined());
 
     // The backend broadcasts the install (rev 6) and then a later change (rev 7)...

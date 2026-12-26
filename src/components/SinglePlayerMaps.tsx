@@ -29,7 +29,6 @@ export default function SinglePlayerMaps() {
         <thead>
           <tr>
             <th>Map</th>
-            <th>Status</th>
             <th className="text-end">Actions</th>
           </tr>
         </thead>
@@ -46,14 +45,14 @@ export default function SinglePlayerMaps() {
                     </div>
                   )}
                 </InfoTooltip>
-              </td>
-              <td>
                 {slot.installed ? (
-                  <Badge bg="light" text="dark">
+                  <Badge bg="light" text="dark" className="ms-2">
                     Custom map
                   </Badge>
                 ) : (
-                  <Badge bg="dark">Official map</Badge>
+                  <Badge bg="dark" className="ms-2">
+                    Official map
+                  </Badge>
                 )}
                 {slot.generatorOpen && (
                   <Badge bg="info" className="ms-2">

@@ -23,8 +23,8 @@ const PREFERENCE_ITEMS: PreferenceItem[] = [
   },
   {
     key: 'showMapInstallDescription',
-    title: 'Download & install tips',
-    description: 'Show the help banner above the map list.',
+    title: 'Drag and drop tip',
+    description: 'Show the tip above the list of maps to download.',
   },
   {
     key: 'skipHeroesPathCheck',
