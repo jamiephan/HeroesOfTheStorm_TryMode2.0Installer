@@ -75,7 +75,7 @@ export default function Config() {
             />
             {heroesPath && (
               <IconOnlyButton
-                variant="primary"
+                variant="dark"
                 label={t('settings.openFolder')}
                 onClick={() => void openFolder(heroesPath)}
                 icon={<IconLaunch />}
