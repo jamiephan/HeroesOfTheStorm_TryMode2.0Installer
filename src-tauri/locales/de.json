@@ -1,0 +1,109 @@
+{
+  "error": {
+    "unknown_slot": "Unbekannter Kartenplatz: %{slot_id}",
+    "install_map": "Kartendatei konnte nicht installiert werden: %{error}",
+    "launch_game": "Heroes of the Storm konnte nicht gestartet werden: %{error}",
+    "file_unreadable": "Die ausgewählte Datei existiert nicht oder kann nicht gelesen werden.",
+    "file_empty": "Die ausgewählte Datei ist ungültig oder leer. Bitte prüfe, ob sie beschädigt ist.",
+    "file_type": "Die ausgewählte Datei ist ungültig. Es muss eine .stormmap- oder .sc2map-Datei sein.",
+    "map_not_in_release": "„%{asset_name}“ ist nicht Teil der neuesten Version von Try Mode 2.0.",
+    "fetch_catalog": "Die Versionsliste von Try Mode 2.0 konnte nicht abgerufen werden: %{error}",
+    "parse_catalog": "Die Versionsdaten von Try Mode 2.0 konnten nicht gelesen werden: %{error}",
+    "url_invalid": "Ungültige Download-URL der Karte: %{error}",
+    "url_https": "Die Download-URL der Karte muss HTTPS verwenden.",
+    "url_credentials": "Die Download-URL der Karte darf keine Zugangsdaten enthalten.",
+    "url_no_host": "In der Download-URL der Karte fehlt der Server.",
+    "url_host": "Der Download-Server „%{host}“ ist nicht erlaubt.",
+    "url_not_official": "Die Download-URL der Karte muss auf eine offizielle Datei von Try Mode 2.0 verweisen.",
+    "http_client": "HTTP-Client konnte nicht erstellt werden: %{error}",
+    "download_too_large": "Der Kartendownload überschreitet die maximale Größe von %{max_bytes} Byte.",
+    "download_request": "Downloadanfrage fehlgeschlagen: %{error}",
+    "create_directory": "Zielordner konnte nicht erstellt werden: %{error}",
+    "create_temp_map": "Temporäre Kartendatei konnte nicht erstellt werden: %{error}",
+    "read_download": "Heruntergeladene Kartendaten konnten nicht gelesen werden: %{error}",
+    "write_map": "Kartendatei konnte nicht geschrieben werden: %{error}",
+    "download_empty": "Die heruntergeladene Kartendatei ist leer.",
+    "replace_map": "Kartendatei konnte nicht ersetzt werden: %{error}",
+    "url_scheme": "Nur HTTP(S)-URLs können extern geöffnet werden.",
+    "folder_path": "Ungültiger Ordnerpfad.",
+    "folder_dialog": "Die Ordnerauswahl wurde unterbrochen.",
+    "invalid_path": "Der ausgewählte Pfad ist ungültig: %{error}",
+    "file_dialog": "Die Dateiauswahl wurde unterbrochen.",
+    "locate_file": "Datei konnte nicht im Explorer angezeigt werden: %{error}",
+    "open_folder": "Ordner konnte nicht geöffnet werden: %{error}",
+    "open_url": "URL konnte nicht geöffnet werden: %{error}",
+    "open_generator": "Fenster des Storm Map Generator konnte nicht geöffnet werden: %{error}",
+    "close_generator": "Fenster des Storm Map Generator konnte nicht geschlossen werden: %{error}",
+    "heroes_path_missing": "Der Pfad zu Heroes of the Storm ist nicht festgelegt.",
+    "save_settings": "Einstellungen konnten nicht gespeichert werden: %{error}",
+    "download_interrupted": "Der Download wurde unterbrochen.",
+    "install_generated": "Erstellte Karte konnte nicht installiert werden: %{error}",
+    "generated_empty": "Die erstellte Kartendatei fehlt oder ist leer.",
+    "generator_url": "Ungültige URL des Storm Map Generator: %{error}",
+    "version": "Ungültige Version „%{raw}“: %{error}",
+    "reach_github": "GitHub Releases ist nicht erreichbar: %{error}",
+    "parse_release": "Die Versionsdaten von GitHub konnten nicht gelesen werden: %{error}",
+    "update_unsigned": "Die automatische Installation erfordert eine signierte Version. Bitte lade das Update von GitHub Releases herunter.",
+    "init_updater": "Updater konnte nicht gestartet werden: %{error}",
+    "check_updates": "Suche nach Updates fehlgeschlagen: %{error}",
+    "no_update": "Derzeit ist kein Update verfügbar.",
+    "install_update": "Update konnte nicht installiert werden: %{error}",
+    "map_missing": "Kartendatei existiert nicht unter %{path}",
+    "delete_map": "%{slot} konnte nicht gelöscht werden: %{error}",
+    "catalog_status": "Die GitHub-API hat beim Abrufen der Versionen von Try Mode 2.0 mit HTTP %{status} geantwortet.",
+    "download_status": "Kartendownload mit HTTP %{status} fehlgeschlagen.",
+    "too_many_redirects": "Zu viele Weiterleitungen beim Herunterladen der Karte.",
+    "switcher_missing": "%{file} wurde unter %{path} nicht gefunden.",
+    "github_status": "Die GitHub-Releases-API hat mit HTTP %{status} geantwortet.",
+    "invalid_heroes_folder": "„%{path}“ ist kein gültiger Installationsordner von Heroes of the Storm. Bitte wähle einen anderen Ordner. Wenn du sicher bist, dass er richtig ist, aktiviere „Ordnerprüfung überspringen“ in den Einstellungen."
+  },
+  "detection": {
+    "agent_api": "Erkannt über die Battle.net-Agent-API auf 127.0.0.1:%{port}",
+    "product_db": "Erkannt über product.db des Battle.net-Agents",
+    "windows_registry": "Erkannt über die Windows-Registrierung",
+    "battle_net_config": "Erkannt über Battle.net.config",
+    "default_path": "Im Standardordner von Heroes of the Storm erkannt",
+    "not_found": "Die Installation von Heroes of the Storm wurde nicht automatisch gefunden."
+  },
+  "map": {
+    "installed_file": "%{file} wurde erfolgreich in %{slot} installiert.",
+    "installed": "%{map} wurde erfolgreich installiert. Starte %{slot} im Spiel, um die Karte zu verwenden.",
+    "generated_installed": "Die erstellte Karte wurde erfolgreich installiert. Starte %{slot} im Spiel, um die Karte zu verwenden.",
+    "deleted": "%{slot} wurde erfolgreich gelöscht. Die ursprüngliche Karte wird wiederhergestellt.",
+    "launched": "%{map} wurde gestartet."
+  },
+  "generator": {
+    "window_title": "Try Mode 2.0 Installer - Storm Map Generator für %{slot}"
+  },
+  "dialog": {
+    "pick_heroes_folder": "Wähle den Installationsordner von Heroes of the Storm aus",
+    "pick_map_file": "Wähle eine eigene Kartendatei für Heroes of the Storm aus",
+    "map_file_filter": "Storm-Kartendateien"
+  },
+  "slot": {
+    "trymode": {
+      "name": "Ausprobieren-Modus",
+      "description": "Die Karte startet, wenn du in Heroes of the Storm den Ausprobieren-Modus öffnest."
+    },
+    "beginner": {
+      "name": "Tutorial: Anfänger",
+      "description": "Tutorial für Anfänger."
+    },
+    "mapmechanic": {
+      "name": "Tutorial: Kartenmechaniken",
+      "description": "Schlachtfeldtraining."
+    },
+    "veteran": {
+      "name": "Tutorial: Veteran",
+      "description": "Veteranenprüfung."
+    }
+  },
+  "game_menu": {
+    "menu": "Menü",
+    "tutorials": "Tutorials",
+    "tutorial": "Tutorial",
+    "battleground_training": "Schlachtfeldtraining",
+    "challenges": "Prüfungen",
+    "veteran_introduction": "Veteranenprüfung"
+  }
+}

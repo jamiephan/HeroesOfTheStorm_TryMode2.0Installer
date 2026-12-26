@@ -24,6 +24,7 @@ function settings(overrides: Partial<AppSettings> = {}): AppSettings {
     activeStormMapGeneratorWindows: [],
     platform: 'windows',
     mapFilterText: '',
+    language: 'en',
     revision: 1,
     ...overrides,
   };
@@ -45,10 +46,11 @@ describe('map utilities', () => {
 
   it('formats relative times safely', () => {
     const now = new Date('2026-12-16T12:00:00Z');
-    expect(formatRelativeTime('2026-12-14T12:00:00Z', now)).toBe('2 days ago');
-    expect(formatRelativeTime('2026-12-16T11:00:00Z', now)).toBe('1 hour ago');
-    expect(formatRelativeTime(null, now)).toBe('');
-    expect(formatRelativeTime('not-a-date', now)).toBe('');
+    expect(formatRelativeTime('2026-12-14T12:00:00Z', 'en', now)).toBe('2 days ago');
+    expect(formatRelativeTime('2026-12-16T11:00:00Z', 'en', now)).toBe('1 hour ago');
+    expect(formatRelativeTime('2026-12-14T12:00:00Z', 'es', now)).toBe('anteayer');
+    expect(formatRelativeTime(null, 'en', now)).toBe('');
+    expect(formatRelativeTime('not-a-date', 'en', now)).toBe('');
   });
 
   it('extracts filenames from Windows and POSIX paths', () => {

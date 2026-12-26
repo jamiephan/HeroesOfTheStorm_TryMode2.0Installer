@@ -1,4 +1,5 @@
 import { Badge, Dropdown, OverlayTrigger, Tooltip } from 'react-bootstrap';
+import { useTranslation } from 'react-i18next';
 import { useGlobalContext } from '../context/GlobalContext';
 import type { OnlineMap } from '../types';
 import ActionMenu from './shared/ActionMenu';
@@ -7,6 +8,7 @@ import IconButton from './shared/IconButton';
 import { IconDownload, IconPlay } from './shared/Icons';
 
 export default function OnlineMapRow({ map }: { map: OnlineMap }) {
+  const { t } = useTranslation();
   const { state, slots, confirmReplaceMap, installMapOnline, launchOnlineMap } = useGlobalContext();
 
   return (
@@ -15,7 +17,7 @@ export default function OnlineMapRow({ map }: { map: OnlineMap }) {
         <span>{map.displayName}</span>
         {map.isAi && (
           <Badge bg="light" text="dark" className="ms-2">
-            AI players
+            {t('catalog.aiPlayers')}
           </Badge>
         )}
       </td>
@@ -23,33 +25,29 @@ export default function OnlineMapRow({ map }: { map: OnlineMap }) {
         <div className="d-flex justify-content-end gap-2">
           <OverlayTrigger
             placement="left"
-            overlay={
-              <Tooltip id={`run-${map.assetName}-tooltip`}>
-                Play without installing. Some things, such as talents, may not load.
-              </Tooltip>
-            }
+            overlay={<Tooltip id={`run-${map.assetName}-tooltip`}>{t('catalog.runTip')}</Tooltip>}
           >
             <IconButton
               variant="secondary"
-              aria-label={`Run ${map.prettyName}`}
+              aria-label={t('catalog.runMap', { name: map.prettyName })}
               onClick={() => void launchOnlineMap(map)}
               icon={<IconPlay />}
             >
-              Run
+              {t('common.run')}
             </IconButton>
           </OverlayTrigger>
           <ActionMenu
             id={`install-${map.assetName}`}
-            label={`Install ${map.prettyName}`}
+            label={t('catalog.installMap', { name: map.prettyName })}
             disabled={state.installingMap !== null}
             toggle={
               <>
                 <IconDownload className="me-1" />
-                Install
+                {t('catalog.install')}
               </>
             }
           >
-            <Dropdown.Header>Install to</Dropdown.Header>
+            <Dropdown.Header>{t('catalog.installTo')}</Dropdown.Header>
             {slots.map((slot) => (
               <Dropdown.Item
                 key={slot.id}

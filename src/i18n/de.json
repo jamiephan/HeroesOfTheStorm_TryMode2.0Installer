@@ -1,0 +1,132 @@
+{
+  "common": {
+    "close": "Schließen",
+    "cancel": "Abbrechen",
+    "delete": "Löschen",
+    "run": "Spielen",
+    "browse": "Durchsuchen",
+    "autoDetect": "Automatisch erkennen",
+    "map": "Karte",
+    "actions": "Aktionen",
+    "customMap": "Eigene Karte"
+  },
+  "nav": {
+    "minimize": "Minimieren",
+    "windowControls": "Fenstersteuerung"
+  },
+  "setup": {
+    "title": "Heroes of the Storm nicht gefunden",
+    "message": "Bitte lege in den Einstellungen den Installationsordner von Heroes of the Storm fest, bevor du eigene Karten installierst.",
+    "openSettings": "Einstellungen öffnen"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "game": "Heroes of the Storm",
+    "installationFolder": "Installationsordner",
+    "notConfigured": "Nicht festgelegt",
+    "openFolder": "Ordner öffnen",
+    "preferences": "Allgemein",
+    "language": {
+      "title": "Sprache",
+      "description": "Sprache des Installationsprogramms."
+    },
+    "showStormMapGenerator": {
+      "title": "Storm Map Generator",
+      "description": "Den Generator im Menü „Verwalten“ jeder Karte anbieten."
+    },
+    "showConfirmDeletedMap": {
+      "title": "Kartenänderungen bestätigen",
+      "description": "Vor dem Löschen oder Ersetzen installierter Karten nachfragen."
+    },
+    "skipHeroesPathCheck": {
+      "title": "Ordnerprüfung überspringen",
+      "description": "Auswahl beliebiger Ordner erlauben, ohne die Spieldateien zu prüfen."
+    },
+    "sourceCode": "Quellcode"
+  },
+  "slots": {
+    "title": "Einzelspielerkarten",
+    "about": "Über {{name}}",
+    "launchVia": "Im Spiel starten über: <b>{{path}}</b>",
+    "officialMap": "Offizielle Karte",
+    "generatorOpen": "Generator geöffnet",
+    "manage": "Verwalten",
+    "manageSlot": "{{name}} verwalten",
+    "installLocal": "Lokale Kartendatei installieren",
+    "closeGenerator": "Storm Map Generator schließen",
+    "openGenerator": "Mit Storm Map Generator erstellen",
+    "generatorTip": "Erstelle deine eigene Version dieser Karte. Sie wird automatisch installiert.",
+    "locate": "Im Ordner anzeigen"
+  },
+  "catalog": {
+    "title": "Karten herunterladen",
+    "loading": "Kartenliste von Try Mode 2.0 wird geladen...",
+    "loadFailed": "Die Kartenliste von Try Mode 2.0 konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "search": "Karten suchen",
+    "noMatches": "Keine Karte entspricht „{{query}}“.",
+    "latestRelease": "Neueste Version:",
+    "refresh": "Aktualisieren",
+    "aiPlayers": "KI-Spieler",
+    "runMap": "{{name}} spielen",
+    "runTip": "Ohne Installation spielen. Manches, zum Beispiel Talente, wird eventuell nicht geladen.",
+    "install": "Installieren",
+    "installMap": "{{name}} installieren",
+    "installTo": "Installieren in"
+  },
+  "drop": {
+    "title": "Lege deine eigene Karte hier ab, um sie zu installieren:",
+    "replace": "Ersetzen",
+    "invalidTitle": "Ungültige Datei",
+    "singleFile": "Bitte lege jeweils nur eine .stormmap- oder .sc2map-Datei ab.",
+    "invalidFile": "Die abgelegte Datei ist ungültig."
+  },
+  "update": {
+    "check": "Nach Updates suchen",
+    "available": "Update verfügbar",
+    "checking": "GitHub Releases wird nach Updates durchsucht...",
+    "newVersion": "Eine neue Version ist verfügbar: <b>v{{latest}}</b> (aktuell: v{{current}}).",
+    "upToDate": "Du bist auf dem neuesten Stand! Aktuelle Version: v{{current}}.",
+    "installing": "Update wird installiert und die App neu gestartet...",
+    "downloading": "Update wird heruntergeladen...",
+    "tryAgain": "Erneut versuchen",
+    "downloadInstall": "Herunterladen und installieren",
+    "openRelease": "GitHub-Release öffnen"
+  },
+  "installing": {
+    "title": "Karte wird installiert...",
+    "message": "<b>{{map}}</b> wird heruntergeladen und in <b>{{slot}}</b> installiert.",
+    "wait": "Bitte warten..."
+  },
+  "replace": {
+    "title": "Installierte Karte ersetzen?",
+    "message": "In {{slot}} ist bereits eine eigene Karte installiert. Sie wird ersetzt durch: {{replacement}}.",
+    "confirm": "Ersetzen",
+    "withChosenFile": "die Datei, die du als Nächstes auswählst",
+    "withGenerated": "die Karte, die du erstellst"
+  },
+  "delete": {
+    "title": "Installierte Karte löschen?",
+    "message": "Die eigene Karte in {{slot}} wird gelöscht und die offizielle Karte wiederhergestellt."
+  },
+  "detect": {
+    "title": "Automatische Erkennung",
+    "searching": "Heroes of the Storm-Installation wird gesucht...",
+    "found": "Heroes of the Storm erkannt",
+    "foundMessage": "{{details}}\n\nPfad: {{path}}",
+    "notFound": "Heroes of the Storm nicht gefunden",
+    "notFoundMessage": "{{details}}\n\nBitte wähle den Ordner von Heroes of the Storm über „Durchsuchen“ manuell aus."
+  },
+  "toast": {
+    "installed": "Karte installiert",
+    "deleted": "Karte gelöscht",
+    "dismiss": "Ausblenden"
+  },
+  "error": {
+    "title": "Fehler",
+    "unexpected": "Ein unerwarteter Fehler ist aufgetreten.",
+    "initialization": "Fehler beim Start",
+    "installFailed": "Installation fehlgeschlagen",
+    "deleteFailed": "Löschen fehlgeschlagen"
+  }
+}

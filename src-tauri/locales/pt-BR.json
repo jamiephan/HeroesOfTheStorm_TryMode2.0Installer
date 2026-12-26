@@ -1,0 +1,109 @@
+{
+  "error": {
+    "unknown_slot": "Espaço de mapa desconhecido: %{slot_id}",
+    "install_map": "Não foi possível instalar o arquivo de mapa: %{error}",
+    "launch_game": "Não foi possível iniciar o Heroes of the Storm: %{error}",
+    "file_unreadable": "O arquivo selecionado não existe ou não pode ser lido.",
+    "file_empty": "O arquivo selecionado é inválido ou está vazio. Verifique se ele está corrompido.",
+    "file_type": "O arquivo selecionado é inválido. Ele deve ser um arquivo .stormmap ou .sc2map.",
+    "map_not_in_release": "\"%{asset_name}\" não faz parte da última versão do Try Mode 2.0.",
+    "fetch_catalog": "Não foi possível obter a lista de versões do Try Mode 2.0: %{error}",
+    "parse_catalog": "Não foi possível ler os dados de versão do Try Mode 2.0: %{error}",
+    "url_invalid": "URL de download do mapa inválida: %{error}",
+    "url_https": "A URL de download do mapa deve usar HTTPS.",
+    "url_credentials": "A URL de download do mapa não pode conter credenciais.",
+    "url_no_host": "Falta o servidor na URL de download do mapa.",
+    "url_host": "O servidor de download '%{host}' não é permitido.",
+    "url_not_official": "A URL de download do mapa deve apontar para um arquivo oficial do Try Mode 2.0.",
+    "http_client": "Não foi possível criar o cliente HTTP: %{error}",
+    "download_too_large": "O download do mapa excede o tamanho máximo permitido de %{max_bytes} bytes.",
+    "download_request": "Falha na solicitação de download: %{error}",
+    "create_directory": "Não foi possível criar a pasta de destino: %{error}",
+    "create_temp_map": "Não foi possível criar o arquivo temporário do mapa: %{error}",
+    "read_download": "Não foi possível ler os dados baixados do mapa: %{error}",
+    "write_map": "Não foi possível gravar o arquivo de mapa: %{error}",
+    "download_empty": "O arquivo de mapa baixado está vazio.",
+    "replace_map": "Não foi possível substituir o arquivo de mapa: %{error}",
+    "url_scheme": "Somente URLs HTTP(S) podem ser abertas externamente.",
+    "folder_path": "Caminho de pasta inválido.",
+    "folder_dialog": "A seleção de pasta foi interrompida.",
+    "invalid_path": "O caminho selecionado é inválido: %{error}",
+    "file_dialog": "A seleção de arquivo foi interrompida.",
+    "locate_file": "Não foi possível mostrar o arquivo no Explorador: %{error}",
+    "open_folder": "Não foi possível abrir a pasta: %{error}",
+    "open_url": "Não foi possível abrir a URL: %{error}",
+    "open_generator": "Não foi possível abrir a janela do Storm Map Generator: %{error}",
+    "close_generator": "Não foi possível fechar a janela do Storm Map Generator: %{error}",
+    "heroes_path_missing": "O caminho do Heroes of the Storm não está configurado.",
+    "save_settings": "Não foi possível salvar as configurações: %{error}",
+    "download_interrupted": "O download foi interrompido.",
+    "install_generated": "Não foi possível instalar o mapa gerado: %{error}",
+    "generated_empty": "O arquivo do mapa gerado não existe ou está vazio.",
+    "generator_url": "URL do Storm Map Generator inválida: %{error}",
+    "version": "Versão inválida '%{raw}': %{error}",
+    "reach_github": "Não foi possível conectar ao GitHub Releases: %{error}",
+    "parse_release": "Não foi possível ler os dados de versão do GitHub: %{error}",
+    "update_unsigned": "A instalação automática requer uma versão assinada. Baixe a atualização no GitHub Releases.",
+    "init_updater": "Não foi possível iniciar o atualizador: %{error}",
+    "check_updates": "Falha ao buscar atualizações: %{error}",
+    "no_update": "Nenhuma atualização disponível no momento.",
+    "install_update": "Não foi possível instalar a atualização: %{error}",
+    "map_missing": "O arquivo de mapa não existe em %{path}",
+    "delete_map": "Não foi possível excluir %{slot}: %{error}",
+    "catalog_status": "A API do GitHub retornou HTTP %{status} ao obter as versões do Try Mode 2.0.",
+    "download_status": "O download do mapa falhou com HTTP %{status}.",
+    "too_many_redirects": "Redirecionamentos demais ao baixar o mapa.",
+    "switcher_missing": "%{file} não foi encontrado em %{path}.",
+    "github_status": "A API do GitHub Releases retornou HTTP %{status}.",
+    "invalid_heroes_folder": "\"%{path}\" não é uma pasta de instalação válida do Heroes of the Storm. Selecione outra pasta. Se você acredita que esta é a pasta correta, ative \"Ignorar validação da pasta\" nas Configurações."
+  },
+  "detection": {
+    "agent_api": "Detectado pela API do Battle.net Agent em 127.0.0.1:%{port}",
+    "product_db": "Detectado pelo product.db do Battle.net Agent",
+    "windows_registry": "Detectado pelo Registro do Windows",
+    "battle_net_config": "Detectado pelo Battle.net.config",
+    "default_path": "Detectado na pasta padrão do Heroes of the Storm",
+    "not_found": "A instalação do Heroes of the Storm não foi encontrada automaticamente."
+  },
+  "map": {
+    "installed_file": "%{file} foi instalado com sucesso em %{slot}.",
+    "installed": "%{map} foi instalado com sucesso. Inicie %{slot} no jogo para usar o mapa.",
+    "generated_installed": "O mapa gerado foi instalado com sucesso. Inicie %{slot} no jogo para usar o mapa.",
+    "deleted": "%{slot} foi excluído com sucesso. O mapa original será restaurado.",
+    "launched": "%{map} foi iniciado."
+  },
+  "generator": {
+    "window_title": "Try Mode 2.0 Installer - Storm Map Generator para %{slot}"
+  },
+  "dialog": {
+    "pick_heroes_folder": "Selecione a pasta de instalação do Heroes of the Storm",
+    "pick_map_file": "Selecione um arquivo de mapa personalizado do Heroes of the Storm",
+    "map_file_filter": "Arquivos de mapa do Storm"
+  },
+  "slot": {
+    "trymode": {
+      "name": "Modo de Experiência",
+      "description": "O mapa é iniciado ao entrar no Modo de Experiência do Heroes of the Storm."
+    },
+    "beginner": {
+      "name": "Tutorial: Iniciante",
+      "description": "Tutorial para iniciantes."
+    },
+    "mapmechanic": {
+      "name": "Tutorial: Mecânicas do Mapa",
+      "description": "Treinamento do Campo de Batalha."
+    },
+    "veteran": {
+      "name": "Tutorial: Veterano",
+      "description": "Guia do Veterano."
+    }
+  },
+  "game_menu": {
+    "menu": "Menu",
+    "tutorials": "Tutoriais",
+    "tutorial": "Tutorial",
+    "battleground_training": "Treinamento do Campo de Batalha",
+    "challenges": "Desafios",
+    "veteran_introduction": "Guia do Veterano"
+  }
+}

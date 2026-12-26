@@ -7,6 +7,20 @@ export type DetectionSource =
 
 export type Platform = 'windows' | 'macos' | 'linux';
 
+export type Language =
+  | 'de'
+  | 'en'
+  | 'es-ES'
+  | 'es-MX'
+  | 'fr'
+  | 'it'
+  | 'ko'
+  | 'pl'
+  | 'pt-BR'
+  | 'ru'
+  | 'zh-CN'
+  | 'zh-TW';
+
 export interface AppSettings {
   appName: string;
   heroesPath: string | null;
@@ -18,6 +32,7 @@ export interface AppSettings {
   activeStormMapGeneratorWindows: string[];
   platform: Platform;
   mapFilterText: string;
+  language: Language;
   /** Increases with every backend change; older snapshots are discarded. */
   revision: number;
 }
@@ -27,7 +42,9 @@ export type BooleanSettingKey =
   | 'skipHeroesPathCheck'
   | 'showConfirmDeletedMap';
 
-export type SettingsPatch = Partial<Pick<AppSettings, BooleanSettingKey | 'mapFilterText'>>;
+export type SettingsPatch = Partial<
+  Pick<AppSettings, BooleanSettingKey | 'mapFilterText' | 'language'>
+>;
 
 export interface MapSlotDescription {
   text: string;

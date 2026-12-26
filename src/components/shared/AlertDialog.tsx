@@ -1,11 +1,13 @@
 import { useRef } from 'react';
 import { Button, Modal, Spinner } from 'react-bootstrap';
+import { Trans, useTranslation } from 'react-i18next';
 import { useGlobalContext } from '../../context/GlobalContext';
 import AppModal from './AppModal';
 import { IconAlertCircle, IconInfoCircle, IconRefresh } from './Icons';
 import LoadingMessage from './LoadingMessage';
 
 export default function AlertDialog() {
+  const { t } = useTranslation();
   const { state, closeDialog } = useGlobalContext();
 
   const handleConfirm = () => closeDialog(true);
@@ -47,7 +49,7 @@ export default function AlertDialog() {
         {!isDialogLoading && state.dialog.confirmLabel && (
           <Modal.Footer className="align-items-stretch">
             <Button variant="dark" size="sm" onClick={handleCancel}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button variant="danger" size="sm" onClick={handleConfirm}>
               {state.dialog.confirmLabel}
@@ -61,14 +63,17 @@ export default function AlertDialog() {
         busy
         stacked={hasParentModal}
         icon={<Spinner animation="border" size="sm" role="status" />}
-        title="Installing Map..."
+        title={t('installing.title')}
       >
         <Modal.Body>
           <p className="mb-2">
-            Downloading and installing <b>{installingMap?.prettyName}</b> to{' '}
-            <b>{installingMap?.slotName}</b>.
+            <Trans
+              i18nKey="installing.message"
+              values={{ map: installingMap?.prettyName, slot: installingMap?.slotName }}
+              components={{ b: <b /> }}
+            />
           </p>
-          <p className="text-body-secondary small mb-0">Please wait...</p>
+          <p className="text-body-secondary small mb-0">{t('installing.wait')}</p>
         </Modal.Body>
       </AppModal>
     </>

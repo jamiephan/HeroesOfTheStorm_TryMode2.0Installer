@@ -1,0 +1,109 @@
+{
+  "error": {
+    "unknown_slot": "Nieznane miejsce na mapę: %{slot_id}",
+    "install_map": "Nie udało się zainstalować pliku mapy: %{error}",
+    "launch_game": "Nie udało się uruchomić Heroes of the Storm: %{error}",
+    "file_unreadable": "Wybrany plik nie istnieje lub nie można go odczytać.",
+    "file_empty": "Wybrany plik jest nieprawidłowy lub pusty. Sprawdź, czy nie jest uszkodzony.",
+    "file_type": "Wybrany plik jest nieprawidłowy. Musi to być plik .stormmap lub .sc2map.",
+    "map_not_in_release": "„%{asset_name}” nie należy do najnowszej wersji Try Mode 2.0.",
+    "fetch_catalog": "Nie udało się pobrać listy wersji Try Mode 2.0: %{error}",
+    "parse_catalog": "Nie udało się odczytać danych wersji Try Mode 2.0: %{error}",
+    "url_invalid": "Nieprawidłowy adres URL pobierania mapy: %{error}",
+    "url_https": "Adres URL pobierania mapy musi używać HTTPS.",
+    "url_credentials": "Adres URL pobierania mapy nie może zawierać danych logowania.",
+    "url_no_host": "W adresie URL pobierania mapy brakuje serwera.",
+    "url_host": "Serwer pobierania „%{host}” jest niedozwolony.",
+    "url_not_official": "Adres URL pobierania mapy musi wskazywać oficjalny plik Try Mode 2.0.",
+    "http_client": "Nie udało się utworzyć klienta HTTP: %{error}",
+    "download_too_large": "Pobierana mapa przekracza maksymalny dozwolony rozmiar (w bajtach: %{max_bytes}).",
+    "download_request": "Żądanie pobrania nie powiodło się: %{error}",
+    "create_directory": "Nie udało się utworzyć folderu docelowego: %{error}",
+    "create_temp_map": "Nie udało się utworzyć tymczasowego pliku mapy: %{error}",
+    "read_download": "Nie udało się odczytać pobranych danych mapy: %{error}",
+    "write_map": "Nie udało się zapisać pliku mapy: %{error}",
+    "download_empty": "Pobrany plik mapy jest pusty.",
+    "replace_map": "Nie udało się zastąpić pliku mapy: %{error}",
+    "url_scheme": "Zewnętrznie można otwierać tylko adresy URL HTTP(S).",
+    "folder_path": "Nieprawidłowa ścieżka folderu.",
+    "folder_dialog": "Wybór folderu został przerwany.",
+    "invalid_path": "Wybrana ścieżka jest nieprawidłowa: %{error}",
+    "file_dialog": "Wybór pliku został przerwany.",
+    "locate_file": "Nie udało się pokazać pliku w Eksploratorze: %{error}",
+    "open_folder": "Nie udało się otworzyć folderu: %{error}",
+    "open_url": "Nie udało się otworzyć adresu URL: %{error}",
+    "open_generator": "Nie udało się otworzyć okna Storm Map Generator: %{error}",
+    "close_generator": "Nie udało się zamknąć okna Storm Map Generator: %{error}",
+    "heroes_path_missing": "Ścieżka do Heroes of the Storm nie jest ustawiona.",
+    "save_settings": "Nie udało się zapisać ustawień: %{error}",
+    "download_interrupted": "Pobieranie zostało przerwane.",
+    "install_generated": "Nie udało się zainstalować wygenerowanej mapy: %{error}",
+    "generated_empty": "Brakuje pliku wygenerowanej mapy lub jest on pusty.",
+    "generator_url": "Nieprawidłowy adres URL Storm Map Generator: %{error}",
+    "version": "Nieprawidłowa wersja „%{raw}”: %{error}",
+    "reach_github": "Nie udało się połączyć z GitHub Releases: %{error}",
+    "parse_release": "Nie udało się odczytać danych wersji z GitHuba: %{error}",
+    "update_unsigned": "Automatyczna instalacja wymaga podpisanej wersji. Pobierz aktualizację z GitHub Releases.",
+    "init_updater": "Nie udało się uruchomić aktualizatora: %{error}",
+    "check_updates": "Nie udało się sprawdzić aktualizacji: %{error}",
+    "no_update": "Obecnie nie ma dostępnych aktualizacji.",
+    "install_update": "Nie udało się zainstalować aktualizacji: %{error}",
+    "map_missing": "Plik mapy nie istnieje: %{path}",
+    "delete_map": "Nie udało się usunąć mapy (%{slot}): %{error}",
+    "catalog_status": "Interfejs API GitHuba zwrócił HTTP %{status} podczas pobierania wersji Try Mode 2.0.",
+    "download_status": "Pobieranie mapy nie powiodło się: HTTP %{status}.",
+    "too_many_redirects": "Zbyt wiele przekierowań podczas pobierania mapy.",
+    "switcher_missing": "Nie znaleziono %{file} w %{path}.",
+    "github_status": "Interfejs API GitHub Releases zwrócił HTTP %{status}.",
+    "invalid_heroes_folder": "„%{path}” nie jest prawidłowym folderem instalacyjnym Heroes of the Storm. Wybierz inny folder. Jeśli uważasz, że to właściwy folder, włącz w ustawieniach opcję „Pomiń sprawdzanie folderu”."
+  },
+  "detection": {
+    "agent_api": "Wykryto przez API Battle.net Agent pod adresem 127.0.0.1:%{port}",
+    "product_db": "Wykryto przez product.db Battle.net Agent",
+    "windows_registry": "Wykryto przez rejestr systemu Windows",
+    "battle_net_config": "Wykryto przez Battle.net.config",
+    "default_path": "Wykryto w domyślnym folderze Heroes of the Storm",
+    "not_found": "Nie udało się automatycznie znaleźć instalacji Heroes of the Storm."
+  },
+  "map": {
+    "installed_file": "Pomyślnie zainstalowano %{file} (%{slot}).",
+    "installed": "Pomyślnie zainstalowano mapę %{map}. Aby z niej skorzystać, uruchom w grze: %{slot}.",
+    "generated_installed": "Pomyślnie zainstalowano wygenerowaną mapę. Aby z niej skorzystać, uruchom w grze: %{slot}.",
+    "deleted": "Pomyślnie usunięto mapę (%{slot}). Zostanie przywrócona oryginalna mapa.",
+    "launched": "Uruchomiono: %{map}."
+  },
+  "generator": {
+    "window_title": "Try Mode 2.0 Installer - Storm Map Generator: %{slot}"
+  },
+  "dialog": {
+    "pick_heroes_folder": "Wybierz folder instalacyjny Heroes of the Storm",
+    "pick_map_file": "Wybierz plik własnej mapy do Heroes of the Storm",
+    "map_file_filter": "Pliki map Storm"
+  },
+  "slot": {
+    "trymode": {
+      "name": "Tryb próbny",
+      "description": "Mapa uruchamia się po wejściu w tryb próbny w Heroes of the Storm."
+    },
+    "beginner": {
+      "name": "Samouczek: Początkujący",
+      "description": "Samouczek dla początkujących."
+    },
+    "mapmechanic": {
+      "name": "Samouczek: Mechanika mapy",
+      "description": "Trening na polu bitwy."
+    },
+    "veteran": {
+      "name": "Samouczek: Weteran",
+      "description": "Szkolenie weteranów."
+    }
+  },
+  "game_menu": {
+    "menu": "Menu",
+    "tutorials": "Samouczki",
+    "tutorial": "Samouczek",
+    "battleground_training": "Trening na polu bitwy",
+    "challenges": "Wyzwania",
+    "veteran_introduction": "Szkolenie weteranów"
+  }
+}

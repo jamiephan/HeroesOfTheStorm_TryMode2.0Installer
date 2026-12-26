@@ -21,6 +21,7 @@ const RELATIVE_TIME_UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
 
 export function formatRelativeTime(
   isoDate: string | null | undefined,
+  locale: string,
   now: Date = new Date(),
 ): string {
   if (!isoDate) {
@@ -31,7 +32,7 @@ export function formatRelativeTime(
     return '';
   }
   const diff = parsed.getTime() - now.getTime();
-  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
 
   for (const [unit, ms] of RELATIVE_TIME_UNITS) {
     if (Math.abs(diff) >= ms || unit === 'second') {

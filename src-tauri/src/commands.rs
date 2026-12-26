@@ -6,6 +6,7 @@ use crate::settings::{AppSettings, SettingsPatch};
 use crate::stormmap_generator::{close_generator_window, open_generator_window};
 use crate::updater::{check_for_update, download_and_install_update, UpdateCheckResult};
 use crate::AppState;
+use rust_i18n::t;
 use serde::Serialize;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
@@ -13,14 +14,14 @@ use tauri_plugin_opener::OpenerExt;
 
 fn validate_external_url(url: &str) -> Result<(), String> {
     if !(url.starts_with("https://") || url.starts_with("http://")) {
-        return Err("Only HTTP(S) URLs can be opened externally.".to_string());
+        return Err(t!("error.url_scheme").into_owned());
     }
     Ok(())
 }
 
 fn validate_folder_path_input(path: &str) -> Result<(), String> {
     if path.trim().is_empty() {
-        return Err("Invalid folder path.".to_string());
+        return Err(t!("error.folder_path").into_owned());
     }
     Ok(())
 }
@@ -110,14 +111,14 @@ pub async fn pick_heroes_folder(
     let (tx, rx) = tokio::sync::oneshot::channel();
     app.dialog()
         .file()
-        .set_title("Please select the Heroes of the Storm Installation Folder")
+        .set_title(t!("dialog.pick_heroes_folder"))
         .pick_folder(move |folder| {
             let _ = tx.send(folder);
         });
 
     let selected = rx
         .await
-        .map_err(|_| "Folder selection dialog was interrupted.".to_string())?;
+        .map_err(|_| t!("error.folder_dialog").into_owned())?;
 
     let Some(file_path) = selected else {
         return Ok(None);
@@ -125,7 +126,7 @@ pub async fn pick_heroes_folder(
 
     let selected_path = file_path
         .into_path()
-        .map_err(|e| format!("Selected path is not a valid filesystem path: {e}"))?;
+        .map_err(|e| t!("error.invalid_path", error = e).into_owned())?;
 
     let ((), settings) = state
         .settings
@@ -139,21 +140,19 @@ pub async fn pick_map_file(app: AppHandle) -> Result<Option<String>, String> {
     let (tx, rx) = tokio::sync::oneshot::channel();
     app.dialog()
         .file()
-        .set_title("Select a Heroes of the Storm custom map file")
-        .add_filter("Storm Map Files", &["stormmap", "sc2map"])
+        .set_title(t!("dialog.pick_map_file"))
+        .add_filter(t!("dialog.map_file_filter"), &["stormmap", "sc2map"])
         .pick_file(move |file| {
             let _ = tx.send(file);
         });
 
-    let selected = rx
-        .await
-        .map_err(|_| "File selection dialog was interrupted.".to_string())?;
+    let selected = rx.await.map_err(|_| t!("error.file_dialog").into_owned())?;
 
     match selected {
         Some(fp) => {
             let path = fp
                 .into_path()
-                .map_err(|e| format!("Invalid file path selected: {e}"))?;
+                .map_err(|e| t!("error.invalid_path", error = e).into_owned())?;
             Ok(Some(path.to_string_lossy().to_string()))
         }
         None => Ok(None),
@@ -208,7 +207,7 @@ pub fn locate_installed_map(
     let location = slot_location(&state, &slot_id)?;
     app.opener()
         .reveal_item_in_dir(location.installed_file()?)
-        .map_err(|e| format!("Failed to locate file in file explorer: {e}"))
+        .map_err(|e| t!("error.locate_file", error = e).into_owned())
 }
 
 #[tauri::command]
@@ -233,7 +232,7 @@ pub fn open_folder(app: AppHandle, path: String) -> Result<(), String> {
     validate_folder_path_input(&path)?;
     app.opener()
         .open_path(path, None::<&str>)
-        .map_err(|e| format!("Failed to open folder: {e}"))
+        .map_err(|e| t!("error.open_folder", error = e).into_owned())
 }
 
 #[tauri::command]
@@ -241,7 +240,7 @@ pub fn open_external_url(app: AppHandle, url: String) -> Result<(), String> {
     validate_external_url(&url)?;
     app.opener()
         .open_url(url, None::<&str>)
-        .map_err(|e| format!("Failed to open URL: {e}"))
+        .map_err(|e| t!("error.open_url", error = e).into_owned())
 }
 
 #[tauri::command]
@@ -251,7 +250,7 @@ pub async fn open_storm_map_generator(
 ) -> Result<AppSettings, String> {
     tauri::async_runtime::spawn_blocking(move || open_generator_window(&app, &slot_id))
         .await
-        .map_err(|e| format!("Failed to open Storm Map Generator window: {e}"))?
+        .map_err(|e| t!("error.open_generator", error = e).into_owned())?
 }
 
 #[tauri::command]
@@ -261,7 +260,7 @@ pub async fn close_storm_map_generator(
 ) -> Result<AppSettings, String> {
     tauri::async_runtime::spawn_blocking(move || close_generator_window(&app, &slot_id))
         .await
-        .map_err(|e| format!("Failed to close Storm Map Generator window: {e}"))?
+        .map_err(|e| t!("error.close_generator", error = e).into_owned())?
 }
 
 #[tauri::command]

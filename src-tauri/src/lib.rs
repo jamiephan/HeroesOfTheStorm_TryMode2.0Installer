@@ -1,10 +1,13 @@
 pub mod atomic_fs;
 pub mod bnet;
 pub mod commands;
+pub mod language;
 pub mod maps;
 pub mod settings;
 pub mod stormmap_generator;
 pub mod updater;
+
+rust_i18n::i18n!("locales", fallback = "en");
 
 use crate::bnet::{detect_heroes_path, DetectionSource};
 use crate::maps::{fetch_trymode_catalog, OnlineMap, TryModeCatalog};
@@ -13,11 +16,14 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, RunEvent};
 
-/// Delivers settings snapshots to the frontend as `settings-updated` events.
+/// Applies the chosen language and delivers settings snapshots to the frontend as
+/// `settings-updated` events.
 struct TauriSettingsEvents(AppHandle);
 
 impl SettingsListener for TauriSettingsEvents {
     fn settings_changed(&self, snapshot: &AppSettings) {
+        // Before emitting, so text the frontend requests in response is already translated.
+        snapshot.preferences.language.activate();
         let _ = self.0.emit("settings-updated", snapshot);
     }
 }
@@ -111,6 +117,7 @@ pub fn run() {
             let config_dir = app.path().app_config_dir()?;
             let settings =
                 SettingsStore::open(config_dir, TauriSettingsEvents(app.handle().clone()));
+            settings.snapshot()?.preferences.language.activate();
             let should_detect = settings.heroes_path().is_err();
             app.manage(AppState::new(settings));
 

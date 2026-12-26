@@ -1,0 +1,132 @@
+{
+  "common": {
+    "close": "關閉",
+    "cancel": "取消",
+    "delete": "刪除",
+    "run": "執行",
+    "browse": "瀏覽",
+    "autoDetect": "自動偵測",
+    "map": "地圖",
+    "actions": "操作",
+    "customMap": "自訂地圖"
+  },
+  "nav": {
+    "minimize": "最小化",
+    "windowControls": "視窗控制"
+  },
+  "setup": {
+    "title": "找不到《暴雪英霸》",
+    "message": "安裝自訂地圖前，請先在設定中指定《暴雪英霸》的安裝資料夾。",
+    "openSettings": "開啟設定"
+  },
+  "settings": {
+    "title": "設定",
+    "game": "暴雪英霸",
+    "installationFolder": "安裝資料夾",
+    "notConfigured": "尚未設定",
+    "openFolder": "開啟資料夾",
+    "preferences": "偏好設定",
+    "language": {
+      "title": "語言",
+      "description": "安裝程式使用的語言。"
+    },
+    "showStormMapGenerator": {
+      "title": "Storm Map Generator",
+      "description": "在每張地圖的「管理」選單中顯示產生器。"
+    },
+    "showConfirmDeletedMap": {
+      "title": "確認地圖變更",
+      "description": "刪除或取代已安裝的地圖前先詢問。"
+    },
+    "skipHeroesPathCheck": {
+      "title": "略過資料夾驗證",
+      "description": "允許選擇任何資料夾，不檢查遊戲檔案。"
+    },
+    "sourceCode": "原始碼"
+  },
+  "slots": {
+    "title": "單人地圖",
+    "about": "關於{{name}}",
+    "launchVia": "遊戲內啟動路徑：<b>{{path}}</b>",
+    "officialMap": "官方地圖",
+    "generatorOpen": "產生器已開啟",
+    "manage": "管理",
+    "manageSlot": "管理{{name}}",
+    "installLocal": "安裝本機地圖檔案",
+    "closeGenerator": "關閉 Storm Map Generator",
+    "openGenerator": "使用 Storm Map Generator 建立",
+    "generatorTip": "建立你自己的地圖版本，完成後會自動安裝。",
+    "locate": "在資料夾中顯示"
+  },
+  "catalog": {
+    "title": "下載地圖",
+    "loading": "正在載入 Try Mode 2.0 地圖清單...",
+    "loadFailed": "無法載入 Try Mode 2.0 地圖清單。",
+    "retry": "重試",
+    "search": "搜尋地圖",
+    "noMatches": "沒有符合「{{query}}」的地圖。",
+    "latestRelease": "最新版本：",
+    "refresh": "重新整理",
+    "aiPlayers": "電腦玩家",
+    "runMap": "執行 {{name}}",
+    "runTip": "無須安裝即可遊玩。天賦等部分內容可能無法載入。",
+    "install": "安裝",
+    "installMap": "安裝 {{name}}",
+    "installTo": "安裝到"
+  },
+  "drop": {
+    "title": "將自訂地圖拖放到下方進行安裝：",
+    "replace": "取代",
+    "invalidTitle": "無效的檔案",
+    "singleFile": "請一次只拖放一個 .stormmap 或 .sc2map 檔案。",
+    "invalidFile": "拖放的檔案無效。"
+  },
+  "update": {
+    "check": "檢查更新",
+    "available": "有可用的更新",
+    "checking": "正在 GitHub Releases 檢查更新...",
+    "newVersion": "有新版本可用：<b>v{{latest}}</b>（目前：v{{current}}）。",
+    "upToDate": "已是最新版本！目前版本：v{{current}}。",
+    "installing": "正在安裝更新並重新啟動...",
+    "downloading": "正在下載更新...",
+    "tryAgain": "重試",
+    "downloadInstall": "下載並安裝",
+    "openRelease": "開啟 GitHub 發布頁面"
+  },
+  "installing": {
+    "title": "正在安裝地圖...",
+    "message": "正在下載 <b>{{map}}</b> 並安裝到 <b>{{slot}}</b>。",
+    "wait": "請稍候..."
+  },
+  "replace": {
+    "title": "要取代已安裝的地圖嗎？",
+    "message": "{{slot}}已安裝自訂地圖，它將被取代為：{{replacement}}。",
+    "confirm": "取代",
+    "withChosenFile": "你接下來選擇的檔案",
+    "withGenerated": "你產生的地圖"
+  },
+  "delete": {
+    "title": "要刪除已安裝的地圖嗎？",
+    "message": "將刪除{{slot}}中的自訂地圖，並還原官方地圖。"
+  },
+  "detect": {
+    "title": "自動偵測",
+    "searching": "正在尋找《暴雪英霸》的安裝位置...",
+    "found": "已偵測到《暴雪英霸》",
+    "foundMessage": "{{details}}\n\n路徑：{{path}}",
+    "notFound": "找不到《暴雪英霸》",
+    "notFoundMessage": "{{details}}\n\n請使用「瀏覽」手動選擇《暴雪英霸》資料夾。"
+  },
+  "toast": {
+    "installed": "地圖已安裝",
+    "deleted": "地圖已刪除",
+    "dismiss": "關閉"
+  },
+  "error": {
+    "title": "錯誤",
+    "unexpected": "發生未預期的錯誤。",
+    "initialization": "初始化錯誤",
+    "installFailed": "安裝失敗",
+    "deleteFailed": "刪除失敗"
+  }
+}

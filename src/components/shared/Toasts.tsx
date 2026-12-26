@@ -1,4 +1,5 @@
 import { Toast, ToastContainer } from 'react-bootstrap';
+import { useTranslation } from 'react-i18next';
 import { useGlobalContext } from '../../context/GlobalContext';
 import { IconCheckCircle } from './Icons';
 
@@ -7,6 +8,7 @@ const TOAST_DELAY_MS = 8000;
 
 /** Success messages. Errors and confirmations use `AlertDialog`. */
 export default function Toasts() {
+  const { t } = useTranslation();
   const { state, dismissToast } = useGlobalContext();
 
   return (
@@ -18,7 +20,7 @@ export default function Toasts() {
           delay={TOAST_DELAY_MS}
           onClose={() => dismissToast(toast.id)}
         >
-          <Toast.Header closeVariant="white" closeLabel="Dismiss">
+          <Toast.Header closeVariant="white" closeLabel={t('toast.dismiss')}>
             <IconCheckCircle className="text-success me-2" />
             <strong className="me-auto">{toast.title}</strong>
           </Toast.Header>

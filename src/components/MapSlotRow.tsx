@@ -1,4 +1,5 @@
 import { Badge, Dropdown, OverlayTrigger, Tooltip } from 'react-bootstrap';
+import { Trans, useTranslation } from 'react-i18next';
 import { useGlobalContext } from '../context/GlobalContext';
 import type { SlotView } from '../types';
 import ActionMenu from './shared/ActionMenu';
@@ -8,6 +9,7 @@ import InfoTooltip from './shared/InfoTooltip';
 import { IconClose, IconFileUp, IconLaunch, IconPlay, IconTrash, IconWand } from './shared/Icons';
 
 export default function MapSlotRow({ slot }: { slot: SlotView }) {
+  const { t } = useTranslation();
   const {
     state,
     confirmReplaceMap,
@@ -21,13 +23,20 @@ export default function MapSlotRow({ slot }: { slot: SlotView }) {
 
   return (
     <tr>
-      <td className="text-nowrap">
+      <td>
         {slot.name}
-        <InfoTooltip id={`map-slot-${slot.id}-tooltip`} label={`About ${slot.name}`}>
+        <InfoTooltip
+          id={`map-slot-${slot.id}-tooltip`}
+          label={t('slots.about', { name: slot.name })}
+        >
           {slot.description.text}
           {slot.description.inGamePath && (
             <div className="mt-1">
-              Launch in game via: <b>{slot.description.inGamePath.join(' > ')}</b>
+              <Trans
+                i18nKey="slots.launchVia"
+                values={{ path: slot.description.inGamePath.join(' > ') }}
+                components={{ b: <b /> }}
+              />
             </div>
           )}
         </InfoTooltip>
@@ -35,12 +44,12 @@ export default function MapSlotRow({ slot }: { slot: SlotView }) {
           <CustomMapBadge className="ms-2" />
         ) : (
           <Badge bg="dark" className="ms-2">
-            Official map
+            {t('slots.officialMap')}
           </Badge>
         )}
         {slot.generatorOpen && (
           <Badge bg="info" className="ms-2">
-            Generator open
+            {t('slots.generatorOpen')}
           </Badge>
         )}
       </td>
@@ -52,38 +61,38 @@ export default function MapSlotRow({ slot }: { slot: SlotView }) {
               onClick={() => void launchInstalledMap(slot.id)}
               icon={<IconPlay />}
             >
-              Run
+              {t('common.run')}
             </IconButton>
           )}
           <ActionMenu
             id={`map-slot-${slot.id}-manage`}
-            label={`Manage ${slot.name}`}
-            toggle="Manage"
+            label={t('slots.manageSlot', { name: slot.name })}
+            toggle={t('slots.manage')}
           >
             <Dropdown.Item
               onClick={() =>
                 confirmReplaceMap(
                   slot,
-                  'the file you choose next',
+                  t('replace.withChosenFile'),
                   () => void pickAndInstallMapFile(slot),
                 )
               }
             >
               <IconFileUp className="me-2" />
-              Install Local Map File
+              {t('slots.installLocal')}
             </Dropdown.Item>
             {state.settings?.showStormMapGenerator &&
               (slot.generatorOpen ? (
                 <Dropdown.Item onClick={() => void closeStormMapGenerator(slot.id)}>
                   <IconClose className="me-2" />
-                  Close Storm Map Generator
+                  {t('slots.closeGenerator')}
                 </Dropdown.Item>
               ) : (
                 <OverlayTrigger
                   placement="left"
                   overlay={
                     <Tooltip id={`map-slot-${slot.id}-generator-tooltip`}>
-                      Create your own version of this map. It is installed automatically.
+                      {t('slots.generatorTip')}
                     </Tooltip>
                   }
                 >
@@ -91,13 +100,13 @@ export default function MapSlotRow({ slot }: { slot: SlotView }) {
                     onClick={() =>
                       confirmReplaceMap(
                         slot,
-                        'the map you generate',
+                        t('replace.withGenerated'),
                         () => void openStormMapGenerator(slot.id),
                       )
                     }
                   >
                     <IconWand className="me-2" />
-                    Create with Storm Map Generator
+                    {t('slots.openGenerator')}
                   </Dropdown.Item>
                 </OverlayTrigger>
               ))}
@@ -106,11 +115,11 @@ export default function MapSlotRow({ slot }: { slot: SlotView }) {
                 <Dropdown.Divider />
                 <Dropdown.Item onClick={() => void locateInstalledMap(slot.id)}>
                   <IconLaunch className="me-2" />
-                  Locate
+                  {t('slots.locate')}
                 </Dropdown.Item>
                 <Dropdown.Item className="text-danger" onClick={() => deleteInstalledMap(slot)}>
                   <IconTrash className="me-2" />
-                  Delete
+                  {t('common.delete')}
                 </Dropdown.Item>
               </>
             )}

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Form, Spinner, Table } from 'react-bootstrap';
+import { useTranslation } from 'react-i18next';
 import { tauriApi } from '../api/tauri';
+import i18n from '../i18n';
 import { useMapFilter } from '../hooks/useMapFilter';
 import type { TryModeCatalog } from '../types';
 import { filterOnlineMaps, formatRelativeTime } from '../utils/maps';
@@ -12,6 +14,7 @@ import { IconRefresh } from './shared/Icons';
 import LoadingMessage from './shared/LoadingMessage';
 
 export default function MapTable() {
+  const { t } = useTranslation();
   const { filterText, setFilterText, flush } = useMapFilter();
   const [isLoading, setIsLoading] = useState(true);
   const [release, setRelease] = useState<TryModeCatalog | null>(null);
@@ -24,7 +27,7 @@ export default function MapTable() {
       const data = await tauriApi.getTryModeCatalog();
       setRelease(data);
     } catch (err) {
-      setErrorMsg(typeof err === 'string' ? err : 'Failed to load Try Mode 2.0 release list.');
+      setErrorMsg(typeof err === 'string' ? err : i18n.t('catalog.loadFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -44,15 +47,15 @@ export default function MapTable() {
   if (isLoading && !release) {
     content = (
       <div className="map-table-container d-flex align-items-center py-3">
-        <LoadingMessage>Loading Try Mode 2.0 map list...</LoadingMessage>
+        <LoadingMessage>{t('catalog.loading')}</LoadingMessage>
       </div>
     );
   } else if (errorMsg || !release) {
     content = (
       <div className="map-table-container py-3">
-        <p className="text-danger mb-2">{errorMsg ?? 'Error loading map list.'}</p>
+        <p className="text-danger mb-2">{errorMsg ?? t('catalog.loadFailed')}</p>
         <IconButton variant="primary" onClick={() => void loadRelease()} icon={<IconRefresh />}>
-          Retry
+          {t('catalog.retry')}
         </IconButton>
       </div>
     );
@@ -62,8 +65,8 @@ export default function MapTable() {
         <Form.Control
           type="search"
           className="mb-3"
-          placeholder="Search maps"
-          aria-label="Search maps"
+          placeholder={t('catalog.search')}
+          aria-label={t('catalog.search')}
           value={filterText}
           onChange={(e) => setFilterText(e.target.value)}
           onBlur={flush}
@@ -71,15 +74,15 @@ export default function MapTable() {
         <Table hover className="align-middle mb-0">
           <thead>
             <tr>
-              <th>Map</th>
-              <th className="text-end">Actions</th>
+              <th>{t('common.map')}</th>
+              <th className="text-end">{t('common.actions')}</th>
             </tr>
           </thead>
           <tbody>
             {filteredMaps.length === 0 ? (
               <tr>
                 <td colSpan={2} className="text-center text-body-secondary py-4">
-                  No maps match &quot;{filterText}&quot;.
+                  {t('catalog.noMatches', { query: filterText })}
                 </td>
               </tr>
             ) : (
@@ -91,17 +94,17 @@ export default function MapTable() {
     );
   }
 
-  const relativeTime = release ? formatRelativeTime(release.publishedAt) : null;
+  const relativeTime = release ? formatRelativeTime(release.publishedAt, i18n.language) : null;
 
   return (
     <>
       <div className="d-flex align-items-baseline justify-content-between flex-wrap gap-2 mb-3">
-        <h2 className="h4 mb-0">Download Maps</h2>
+        <h2 className="h4 mb-0">{t('catalog.title')}</h2>
         {release && (
           <div className="d-flex flex-wrap align-items-center gap-1 small text-body-secondary">
             {release.releaseTitle && (
               <>
-                <span>Latest release:</span>
+                <span>{t('catalog.latestRelease')}</span>
                 <ExternalLink href={release.releaseUrl}>{release.releaseTitle}</ExternalLink>
                 {relativeTime && (
                   <>
@@ -115,7 +118,7 @@ export default function MapTable() {
               <IconOnlyButton
                 variant="link"
                 size="sm"
-                label="Refresh"
+                label={t('catalog.refresh')}
                 disabled={isLoading}
                 className="p-1"
                 onClick={() => void loadRelease()}

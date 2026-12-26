@@ -1,4 +1,5 @@
 import { Modal, ProgressBar } from 'react-bootstrap';
+import { Trans, useTranslation } from 'react-i18next';
 import { useGlobalContext } from '../context/GlobalContext';
 import AppModal from './shared/AppModal';
 import IconButton from './shared/IconButton';
@@ -14,6 +15,7 @@ import LoadingMessage from './shared/LoadingMessage';
 import ReleaseNotes from './shared/ReleaseNotes';
 
 export default function UpdateModal() {
+  const { t } = useTranslation();
   const { state, closeUpdateModal, checkForUpdates, installUpdate, openExternalUrl } =
     useGlobalContext();
 
@@ -38,12 +40,10 @@ export default function UpdateModal() {
       busy={isInstallingUpdate}
       stacked={state.settingsModalOpen}
       icon={<IconRefresh size={20} strokeWidth={2} />}
-      title={updateResult?.updateAvailable ? 'Update Available' : 'Check for Updates'}
+      title={updateResult?.updateAvailable ? t('update.available') : t('update.check')}
     >
       <Modal.Body>
-        {isCheckingUpdate && (
-          <LoadingMessage>Checking GitHub Releases for updates...</LoadingMessage>
-        )}
+        {isCheckingUpdate && <LoadingMessage>{t('update.checking')}</LoadingMessage>}
 
         {updateError && (
           <p className="text-danger d-flex align-items-start gap-2 mb-0">
@@ -59,8 +59,14 @@ export default function UpdateModal() {
                 <p className="d-flex align-items-start gap-2 mb-3">
                   <IconInfoCircle className="text-info flex-shrink-0 mt-1" />
                   <span>
-                    A new version is available: <b>v{updateResult.latestVersion}</b> (current: v
-                    {updateResult.currentVersion}).
+                    <Trans
+                      i18nKey="update.newVersion"
+                      values={{
+                        latest: updateResult.latestVersion,
+                        current: updateResult.currentVersion,
+                      }}
+                      components={{ b: <b /> }}
+                    />
                   </span>
                 </p>
                 {updateResult.releaseNotes && (
@@ -70,7 +76,7 @@ export default function UpdateModal() {
             ) : (
               <p className="text-success d-flex align-items-center gap-2 mb-0">
                 <IconCheckCircle className="flex-shrink-0" />
-                <span>You are up to date! Current version: v{updateResult.currentVersion}.</span>
+                <span>{t('update.upToDate', { current: updateResult.currentVersion })}</span>
               </p>
             )}
           </>
@@ -80,8 +86,8 @@ export default function UpdateModal() {
           <div className="mt-3">
             <p className="mb-1">
               {updateProgress?.stage === 'installing'
-                ? 'Installing update and restarting...'
-                : 'Downloading update...'}
+                ? t('update.installing')
+                : t('update.downloading')}
             </p>
             <ProgressBar
               animated
@@ -99,7 +105,7 @@ export default function UpdateModal() {
               onClick={() => void checkForUpdates()}
               icon={<IconRefresh />}
             >
-              Try Again
+              {t('update.tryAgain')}
             </IconButton>
           )}
 
@@ -111,7 +117,7 @@ export default function UpdateModal() {
                 onClick={() => void installUpdate()}
                 icon={<IconDownload />}
               >
-                Download &amp; Install
+                {t('update.downloadInstall')}
               </IconButton>
             ) : (
               <IconButton
@@ -119,7 +125,7 @@ export default function UpdateModal() {
                 onClick={() => void openExternalUrl(updateResult.releaseUrl)}
                 icon={<IconLaunch />}
               >
-                Open GitHub Release
+                {t('update.openRelease')}
               </IconButton>
             ))}
         </Modal.Footer>

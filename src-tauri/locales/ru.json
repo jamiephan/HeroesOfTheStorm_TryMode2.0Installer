@@ -1,0 +1,109 @@
+{
+  "error": {
+    "unknown_slot": "Неизвестное место для карты: %{slot_id}",
+    "install_map": "Не удалось установить файл карты: %{error}",
+    "launch_game": "Не удалось запустить Heroes of the Storm: %{error}",
+    "file_unreadable": "Выбранный файл не существует или недоступен для чтения.",
+    "file_empty": "Выбранный файл недопустим или пуст. Проверьте, не повреждён ли он.",
+    "file_type": "Выбранный файл недопустим. Нужен файл .stormmap или .sc2map.",
+    "map_not_in_release": "«%{asset_name}» не входит в последнюю версию Try Mode 2.0.",
+    "fetch_catalog": "Не удалось получить список версий Try Mode 2.0: %{error}",
+    "parse_catalog": "Не удалось прочитать данные о версии Try Mode 2.0: %{error}",
+    "url_invalid": "Недопустимый URL загрузки карты: %{error}",
+    "url_https": "URL загрузки карты должен использовать HTTPS.",
+    "url_credentials": "URL загрузки карты не должен содержать учётные данные.",
+    "url_no_host": "В URL загрузки карты не указан сервер.",
+    "url_host": "Сервер загрузки «%{host}» не разрешён.",
+    "url_not_official": "URL загрузки карты должен вести на официальный файл Try Mode 2.0.",
+    "http_client": "Не удалось создать HTTP-клиент: %{error}",
+    "download_too_large": "Размер загружаемой карты превышает допустимый максимум (байт: %{max_bytes}).",
+    "download_request": "Ошибка запроса на загрузку: %{error}",
+    "create_directory": "Не удалось создать папку назначения: %{error}",
+    "create_temp_map": "Не удалось создать временный файл карты: %{error}",
+    "read_download": "Не удалось прочитать загруженные данные карты: %{error}",
+    "write_map": "Не удалось записать файл карты: %{error}",
+    "download_empty": "Загруженный файл карты пуст.",
+    "replace_map": "Не удалось заменить файл карты: %{error}",
+    "url_scheme": "Во внешней программе можно открывать только URL HTTP(S).",
+    "folder_path": "Недопустимый путь к папке.",
+    "folder_dialog": "Выбор папки был прерван.",
+    "invalid_path": "Выбранный путь недопустим: %{error}",
+    "file_dialog": "Выбор файла был прерван.",
+    "locate_file": "Не удалось показать файл в проводнике: %{error}",
+    "open_folder": "Не удалось открыть папку: %{error}",
+    "open_url": "Не удалось открыть URL: %{error}",
+    "open_generator": "Не удалось открыть окно Storm Map Generator: %{error}",
+    "close_generator": "Не удалось закрыть окно Storm Map Generator: %{error}",
+    "heroes_path_missing": "Путь к Heroes of the Storm не указан.",
+    "save_settings": "Не удалось сохранить настройки: %{error}",
+    "download_interrupted": "Загрузка была прервана.",
+    "install_generated": "Не удалось установить созданную карту: %{error}",
+    "generated_empty": "Файл созданной карты отсутствует или пуст.",
+    "generator_url": "Недопустимый URL Storm Map Generator: %{error}",
+    "version": "Недопустимая версия «%{raw}»: %{error}",
+    "reach_github": "Не удалось подключиться к GitHub Releases: %{error}",
+    "parse_release": "Не удалось прочитать данные о версии на GitHub: %{error}",
+    "update_unsigned": "Для автоматической установки нужна подписанная версия. Скачайте обновление с GitHub Releases.",
+    "init_updater": "Не удалось запустить средство обновления: %{error}",
+    "check_updates": "Не удалось проверить обновления: %{error}",
+    "no_update": "Сейчас нет доступных обновлений.",
+    "install_update": "Не удалось установить обновление: %{error}",
+    "map_missing": "Файл карты не существует: %{path}",
+    "delete_map": "Не удалось удалить карту (%{slot}): %{error}",
+    "catalog_status": "API GitHub вернул HTTP %{status} при получении версий Try Mode 2.0.",
+    "download_status": "Не удалось загрузить карту: HTTP %{status}.",
+    "too_many_redirects": "Слишком много перенаправлений при загрузке карты.",
+    "switcher_missing": "Файл %{file} не найден: %{path}.",
+    "github_status": "API GitHub Releases вернул HTTP %{status}.",
+    "invalid_heroes_folder": "«%{path}» не является папкой установки Heroes of the Storm. Выберите другую папку. Если вы уверены, что папка верная, включите в настройках параметр «Не проверять папку»."
+  },
+  "detection": {
+    "agent_api": "Найдено через API Battle.net Agent по адресу 127.0.0.1:%{port}",
+    "product_db": "Найдено через product.db Battle.net Agent",
+    "windows_registry": "Найдено через реестр Windows",
+    "battle_net_config": "Найдено через Battle.net.config",
+    "default_path": "Найдено в стандартной папке Heroes of the Storm",
+    "not_found": "Не удалось автоматически найти установленную Heroes of the Storm."
+  },
+  "map": {
+    "installed_file": "Файл %{file} установлен (%{slot}).",
+    "installed": "Карта «%{map}» установлена. Чтобы сыграть на ней, запустите в игре: %{slot}.",
+    "generated_installed": "Созданная карта установлена. Чтобы сыграть на ней, запустите в игре: %{slot}.",
+    "deleted": "Карта удалена (%{slot}). Будет восстановлена исходная карта.",
+    "launched": "Запущено: %{map}."
+  },
+  "generator": {
+    "window_title": "Try Mode 2.0 Installer - Storm Map Generator: %{slot}"
+  },
+  "dialog": {
+    "pick_heroes_folder": "Выберите папку установки Heroes of the Storm",
+    "pick_map_file": "Выберите файл своей карты для Heroes of the Storm",
+    "map_file_filter": "Файлы карт Storm"
+  },
+  "slot": {
+    "trymode": {
+      "name": "Пробный режим",
+      "description": "Карта запускается при входе в пробный режим Heroes of the Storm."
+    },
+    "beginner": {
+      "name": "Обучение: Новичок",
+      "description": "Обучение для новичков."
+    },
+    "mapmechanic": {
+      "name": "Обучение: Механика карты",
+      "description": "Обучение на поле боя."
+    },
+    "veteran": {
+      "name": "Обучение: Ветеран",
+      "description": "Испытание мастеров."
+    }
+  },
+  "game_menu": {
+    "menu": "Меню",
+    "tutorials": "Обучение",
+    "tutorial": "Обучение",
+    "battleground_training": "Обучение на поле боя",
+    "challenges": "Испытания",
+    "veteran_introduction": "Испытание мастеров"
+  }
+}

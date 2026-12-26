@@ -1,4 +1,5 @@
 import { ButtonGroup, Container, Navbar } from 'react-bootstrap';
+import { useTranslation } from 'react-i18next';
 import appIcon from '../assets/icon.png';
 import { hasOpenModal, useGlobalContext } from '../context/GlobalContext';
 import IconButton from './shared/IconButton';
@@ -6,6 +7,7 @@ import IconOnlyButton from './shared/IconOnlyButton';
 import { IconClose, IconMinimize, IconSettings } from './shared/Icons';
 
 export default function NavBar() {
+  const { t } = useTranslation();
   const { state, openSettingsModal, minimizeWindow, closeApp } = useGlobalContext();
 
   return (
@@ -34,20 +36,20 @@ export default function NavBar() {
               openSettingsModal();
             }}
           >
-            Settings
+            {t('settings.title')}
           </IconButton>
 
-          <ButtonGroup aria-label="Window controls">
+          <ButtonGroup aria-label={t('nav.windowControls')}>
             <IconOnlyButton
               variant="dark"
-              label="Minimize"
+              label={t('nav.minimize')}
               className="p-2"
               onClick={() => void minimizeWindow()}
               icon={<IconMinimize size={20} strokeWidth={2} />}
             />
             <IconOnlyButton
               variant="danger"
-              label="Close"
+              label={t('common.close')}
               className="p-2"
               onClick={() => void closeApp()}
               icon={<IconClose size={20} strokeWidth={2} />}

@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { tauriApi } from '../api/tauri';
+import i18n from '../i18n';
 import type {
   ActionResult,
   AppSettings,
@@ -80,6 +81,7 @@ export function hasOpenModal(state: GlobalState): boolean {
 export type GlobalAction =
   | { type: 'SET_BOOTSTRAP'; appVersion: string; settings: AppSettings; mapSlots: MapSlot[] }
   | { type: 'SET_SETTINGS'; settings: AppSettings }
+  | { type: 'SET_MAP_SLOTS'; mapSlots: MapSlot[] }
   | { type: 'SHOW_DIALOG'; payload: Omit<DialogState, 'show'> }
   | { type: 'HIDE_DIALOG' }
   | { type: 'SHOW_TOAST'; toast: ToastMessage }
@@ -111,6 +113,8 @@ export function globalReducer(state: GlobalState, action: GlobalAction): GlobalS
       const settings = newerSettings(state.settings, action.settings);
       return settings === state.settings ? state : { ...state, settings };
     }
+    case 'SET_MAP_SLOTS':
+      return { ...state, mapSlots: action.mapSlots };
     case 'SHOW_DIALOG':
       return {
         ...state,
@@ -250,7 +254,7 @@ const GlobalContext = createContext<GlobalContextValue | null>(null);
 function formatError(err: unknown): string {
   if (typeof err === 'string') return err;
   if (err instanceof Error) return err.message;
-  return 'An unexpected error occurred.';
+  return i18n.t('error.unexpected');
 }
 
 export function GlobalContextProvider({ children }: { children: ReactNode }) {
@@ -301,7 +305,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
         const result = await action();
         options.onSuccess?.(result);
       } catch (err) {
-        showDialog(options.errorTitle ?? 'Error', formatError(err));
+        showDialog(options.errorTitle ?? i18n.t('error.title'), formatError(err));
       }
     },
     [showDialog],
@@ -331,9 +335,9 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
       confirmIfSlotInstalled(
         slot.id,
         {
-          title: 'Replace Installed Map?',
-          message: `${slot.name} already has a custom map installed. It will be replaced with ${replacement}.`,
-          confirmLabel: 'Replace',
+          title: i18n.t('replace.title'),
+          message: i18n.t('replace.message', { slot: slot.name, replacement }),
+          confirmLabel: i18n.t('replace.confirm'),
         },
         onConfirm,
       ),
@@ -371,7 +375,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
       })
       .catch((err) => {
         if (active) {
-          showDialog('Initialization Error', formatError(err));
+          showDialog(i18n.t('error.initialization'), formatError(err));
         }
       });
 
@@ -390,8 +394,8 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
     keep(tauriApi.onSettingsUpdated(applySettings));
     keep(
       tauriApi.onStormMapInstallFinished((payload) => {
-        if (payload.success) showToast('Map Installed', payload.message);
-        else showDialog('Installation Failed', payload.message);
+        if (payload.success) showToast(i18n.t('toast.installed'), payload.message);
+        else showDialog(i18n.t('error.installFailed'), payload.message);
       }),
     );
     keep(
@@ -408,6 +412,29 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
     };
   }, [applySettings, showDialog, showToast]);
 
+  const language = state.settings?.language;
+  const slotsLanguageRef = useRef(language);
+
+  useEffect(() => {
+    if (!language) return;
+    void i18n.changeLanguage(language);
+
+    // Map slots are translated by the backend. The first ones arrive with the settings.
+    const previous = slotsLanguageRef.current;
+    slotsLanguageRef.current = language;
+    if (!previous || previous === language) return;
+
+    let active = true;
+    void runAction(() => tauriApi.getMapSlots(), {
+      onSuccess: (mapSlots) => {
+        if (active) dispatch({ type: 'SET_MAP_SLOTS', mapSlots });
+      },
+    });
+    return () => {
+      active = false;
+    };
+  }, [language, runAction]);
+
   const updateSettings = useCallback(
     (patch: SettingsPatch) =>
       runAction(() => tauriApi.updateSettings(patch), { onSuccess: applySettings }),
@@ -423,7 +450,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
     if (isRedetectingRef.current) return;
     isRedetectingRef.current = true;
     dispatch({ type: 'SET_REDETECTING_HEROES_PATH', value: true });
-    showDialog('Auto-Detect', 'Searching for Heroes of the Storm installation...', {
+    showDialog(i18n.t('detect.title'), i18n.t('detect.searching'), {
       isLoading: true,
     });
     await runAction(() => tauriApi.redetectHeroesPath(), {
@@ -432,13 +459,16 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
         if (res.detection.path) {
           dispatch({ type: 'HIDE_DIALOG' });
           showToast(
-            'Heroes of the Storm Detected',
-            `${res.detection.details}\n\nPath: ${res.detection.path}`,
+            i18n.t('detect.found'),
+            i18n.t('detect.foundMessage', {
+              details: res.detection.details,
+              path: res.detection.path,
+            }),
           );
         } else {
           showDialog(
-            'Heroes of the Storm Not Found',
-            `${res.detection.details}\n\nPlease use "Browse" to select your Heroes of the Storm folder manually.`,
+            i18n.t('detect.notFound'),
+            i18n.t('detect.notFoundMessage', { details: res.detection.details }),
           );
         }
       },
@@ -463,8 +493,8 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
         info: { slotName: slot.name, prettyName: map.prettyName },
       });
       await runAction(() => tauriApi.installMapOnline(slot.id, map.assetName), {
-        errorTitle: 'Installation Failed',
-        onSuccess: finishMapChange('Map Installed'),
+        errorTitle: i18n.t('error.installFailed'),
+        onSuccess: finishMapChange(i18n.t('toast.installed')),
       });
       dispatch({ type: 'SET_INSTALLING_MAP', info: null });
     },
@@ -474,8 +504,8 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
   const installMapFromFile = useCallback(
     (slot: MapSlot, filePath: string) =>
       runAction(() => tauriApi.installMapLocal(slot.id, filePath), {
-        errorTitle: 'Installation Failed',
-        onSuccess: finishMapChange('Map Installed'),
+        errorTitle: i18n.t('error.installFailed'),
+        onSuccess: finishMapChange(i18n.t('toast.installed')),
       }),
     [finishMapChange, runAction],
   );
@@ -495,14 +525,14 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
       confirmIfSlotInstalled(
         slot.id,
         {
-          title: 'Delete Installed Map?',
-          message: `The custom map in ${slot.name} will be deleted and the official map restored.`,
-          confirmLabel: 'Delete',
+          title: i18n.t('delete.title'),
+          message: i18n.t('delete.message', { slot: slot.name }),
+          confirmLabel: i18n.t('common.delete'),
         },
         () =>
           void runAction(() => tauriApi.deleteMap(slot.id), {
-            errorTitle: 'Delete Failed',
-            onSuccess: finishMapChange('Map Deleted'),
+            errorTitle: i18n.t('error.deleteFailed'),
+            onSuccess: finishMapChange(i18n.t('toast.deleted')),
           }),
       ),
     [confirmIfSlotInstalled, finishMapChange, runAction],

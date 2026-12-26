@@ -77,6 +77,7 @@ function createSettings(overrides: Partial<AppSettings> = {}): AppSettings {
     activeStormMapGeneratorWindows: [],
     platform: 'windows',
     mapFilterText: '',
+    language: 'en',
     revision: 1,
     ...overrides,
   };
@@ -870,5 +871,35 @@ describe('App UI integration', () => {
     ).toBeInTheDocument();
     expect(invokeMock).toHaveBeenCalledWith('validate_map_file', { filePath: 'C:\\readme.txt' });
     expect(invokeMock).not.toHaveBeenCalledWith('install_map_local', expect.anything());
+  });
+
+  it('switches the whole interface to Spanish from Settings and back', async () => {
+    const user = userEvent.setup();
+    const original = invokeMock.getMockImplementation()!;
+    invokeMock.mockImplementation((cmd: string, args?: Record<string, unknown>) =>
+      cmd === 'get_map_slots' && currentSettings.language === 'es-ES'
+        ? Promise.resolve([{ ...baseMapSlots[0], name: 'Modo de prueba' }])
+        : original(cmd, args),
+    );
+    render(<App />);
+    await screen.findByText('Alterac Pass');
+
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Language' }),
+      'Español (España)',
+    );
+
+    expect(invokeMock).toHaveBeenCalledWith('update_settings', { patch: { language: 'es-ES' } });
+    expect(
+      await screen.findByRole('heading', { name: 'Descargar mapas', hidden: true }),
+    ).toBeVisible();
+    expect(await screen.findByText('Modo de prueba', { selector: 'td' })).toBeInTheDocument();
+    expect(screen.queryByText('Single Player Maps')).not.toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('es-ES');
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Idioma' }), 'English');
+    expect(await screen.findByText('Try Mode', { selector: 'td' })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('en');
   });
 });

@@ -1,4 +1,5 @@
 import { Modal } from 'react-bootstrap';
+import { useTranslation } from 'react-i18next';
 import { useGlobalContext } from '../context/GlobalContext';
 import Config from './Config';
 import AppModal from './shared/AppModal';
@@ -9,6 +10,7 @@ import { IconRefresh, IconSettings } from './shared/Icons';
 const REPO_URL = 'https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer';
 
 export default function SettingsModal() {
+  const { t } = useTranslation();
   const { state, closeSettingsModal, checkForUpdates } = useGlobalContext();
 
   return (
@@ -18,7 +20,7 @@ export default function SettingsModal() {
       restoreFocus={false}
       scrollable
       icon={<IconSettings size={20} strokeWidth={2} />}
-      title="Settings"
+      title={t('settings.title')}
     >
       <Modal.Body>
         <Config />
@@ -33,10 +35,10 @@ export default function SettingsModal() {
               <span aria-hidden="true">·</span>
             </>
           )}
-          <ExternalLink href={REPO_URL}>Source Code</ExternalLink>
+          <ExternalLink href={REPO_URL}>{t('settings.sourceCode')}</ExternalLink>
         </div>
         <IconButton variant="primary" onClick={() => void checkForUpdates()} icon={<IconRefresh />}>
-          Check for Updates
+          {t('update.check')}
         </IconButton>
       </Modal.Footer>
     </AppModal>

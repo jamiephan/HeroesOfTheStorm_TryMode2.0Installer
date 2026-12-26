@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Modal, type ModalProps } from 'react-bootstrap';
+import { useTranslation } from 'react-i18next';
 
 interface AppModalProps extends Omit<ModalProps, 'title'> {
   icon: ReactNode;
@@ -20,6 +21,7 @@ export default function AppModal({
   children,
   ...rest
 }: AppModalProps) {
+  const { t } = useTranslation();
   return (
     <Modal
       centered
@@ -31,7 +33,7 @@ export default function AppModal({
       className={stacked ? 'modal-stacked' : undefined}
       backdropClassName={stacked ? 'modal-backdrop-stacked' : undefined}
     >
-      <Modal.Header closeButton={!busy} closeVariant="white">
+      <Modal.Header closeButton={!busy} closeVariant="white" closeLabel={t('common.close')}>
         <Modal.Title className="d-inline-flex align-items-center gap-2">
           {icon}
           <span>{title}</span>

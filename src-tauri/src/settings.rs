@@ -11,7 +11,9 @@
 
 use crate::atomic_fs::write_atomically;
 use crate::bnet::{validate_heroes_path, DetectionSource};
+use crate::language::Language;
 use crate::maps::scan_installed_maps;
+use rust_i18n::t;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -29,6 +31,7 @@ pub struct Preferences {
     pub skip_heroes_path_check: bool,
     pub show_confirm_deleted_map: bool,
     pub map_filter_text: String,
+    pub language: Language,
 }
 
 impl Default for Preferences {
@@ -40,6 +43,7 @@ impl Default for Preferences {
             skip_heroes_path_check: false,
             show_confirm_deleted_map: true,
             map_filter_text: String::new(),
+            language: Language::system(),
         }
     }
 }
@@ -65,6 +69,7 @@ pub struct SettingsPatch {
     pub skip_heroes_path_check: Option<bool>,
     pub show_confirm_deleted_map: Option<bool>,
     pub map_filter_text: Option<String>,
+    pub language: Option<Language>,
 }
 
 impl SettingsPatch {
@@ -89,6 +94,9 @@ impl SettingsPatch {
         if let Some(v) = self.map_filter_text {
             prefs.map_filter_text = v;
         }
+        if let Some(v) = self.language {
+            prefs.language = v;
+        }
     }
 }
 
@@ -105,9 +113,7 @@ impl SettingsDraft {
     pub fn select_heroes_folder(&mut self, selected: &Path) -> Result<(), String> {
         let selected_str = selected.to_string_lossy().to_string();
         if !self.preferences.skip_heroes_path_check && !validate_heroes_path(selected) {
-            return Err(format!(
-                "\"{selected_str}\" is not a valid Heroes of the Storm installation folder. Please select another folder. If you believe this is the correct folder, turn on \"Skip folder validation\" in Settings."
-            ));
+            return Err(t!("error.invalid_heroes_folder", path = selected_str).into_owned());
         }
         self.preferences.heroes_path = Some(selected_str);
         self.preferences.heroes_path_source = None;
@@ -230,7 +236,7 @@ impl SettingsStore {
             .heroes_path
             .as_ref()
             .map(PathBuf::from)
-            .ok_or_else(|| "Heroes of the Storm path is not configured.".to_string())
+            .ok_or_else(|| t!("error.heroes_path_missing").into_owned())
     }
 
     fn lock(&self) -> Result<std::sync::MutexGuard<'_, StoreState>, String> {
@@ -263,9 +269,9 @@ fn load_preferences(config_dir: &Path) -> Preferences {
 
 fn save_preferences(config_dir: &Path, prefs: &Preferences) -> Result<(), String> {
     let json = serde_json::to_string_pretty(prefs)
-        .map_err(|e| format!("Failed to serialize settings: {e}"))?;
+        .map_err(|e| t!("error.save_settings", error = e).into_owned())?;
     write_atomically(&settings_file_path(config_dir), json.as_bytes())
-        .map_err(|e| format!("Failed to save settings: {e}"))
+        .map_err(|e| t!("error.save_settings", error = e).into_owned())
 }
 
 /// Clears a Heroes path that no longer points at a usable folder and returns the installed
@@ -401,6 +407,33 @@ mod tests {
         assert!(persisted.get("installedMaps").is_none());
         assert!(persisted.get("activeStormMapGeneratorWindows").is_none());
         assert!(persisted.get("appName").is_none());
+    }
+
+    #[test]
+    fn language_is_persisted_and_unknown_values_keep_other_settings() {
+        let fx = Fixture::new();
+        write_settings_file(
+            &fx.config_dir(),
+            r#"{ "language": "xx", "mapFilterText": "Alterac" }"#,
+        );
+        let store = fx.open();
+        let before = store.snapshot().unwrap().preferences;
+        assert_eq!(before.language, Language::En);
+        assert_eq!(before.map_filter_text, "Alterac");
+
+        let patch: SettingsPatch = serde_json::from_str(r#"{ "language": "es-ES" }"#).unwrap();
+        store
+            .update(|d| {
+                patch.apply_to(&mut d.preferences);
+                Ok(())
+            })
+            .unwrap();
+
+        assert_eq!(read_settings_file(&fx.config_dir())["language"], "es-ES");
+        assert_eq!(
+            fx.open().snapshot().unwrap().preferences.language,
+            Language::EsEs
+        );
     }
 
     #[test]

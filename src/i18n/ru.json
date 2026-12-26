@@ -1,0 +1,132 @@
+{
+  "common": {
+    "close": "Закрыть",
+    "cancel": "Отмена",
+    "delete": "Удалить",
+    "run": "Играть",
+    "browse": "Обзор",
+    "autoDetect": "Найти",
+    "map": "Карта",
+    "actions": "Действия",
+    "customMap": "Своя карта"
+  },
+  "nav": {
+    "minimize": "Свернуть",
+    "windowControls": "Управление окном"
+  },
+  "setup": {
+    "title": "Heroes of the Storm не найдена",
+    "message": "Прежде чем устанавливать свои карты, укажите в настройках папку установки Heroes of the Storm.",
+    "openSettings": "Открыть настройки"
+  },
+  "settings": {
+    "title": "Настройки",
+    "game": "Heroes of the Storm",
+    "installationFolder": "Папка установки",
+    "notConfigured": "Не указана",
+    "openFolder": "Открыть папку",
+    "preferences": "Параметры",
+    "language": {
+      "title": "Язык",
+      "description": "Язык программы установки."
+    },
+    "showStormMapGenerator": {
+      "title": "Storm Map Generator",
+      "description": "Показывать генератор в меню «Управление» каждой карты."
+    },
+    "showConfirmDeletedMap": {
+      "title": "Подтверждать изменения карт",
+      "description": "Спрашивать перед удалением или заменой установленных карт."
+    },
+    "skipHeroesPathCheck": {
+      "title": "Не проверять папку",
+      "description": "Разрешить выбор любой папки без проверки файлов игры."
+    },
+    "sourceCode": "Исходный код"
+  },
+  "slots": {
+    "title": "Одиночные карты",
+    "about": "О карте «{{name}}»",
+    "launchVia": "Запуск в игре: <b>{{path}}</b>",
+    "officialMap": "Официальная карта",
+    "generatorOpen": "Генератор открыт",
+    "manage": "Управление",
+    "manageSlot": "Управление: {{name}}",
+    "installLocal": "Установить файл карты с диска",
+    "closeGenerator": "Закрыть Storm Map Generator",
+    "openGenerator": "Создать в Storm Map Generator",
+    "generatorTip": "Создайте собственную версию этой карты. Она установится автоматически.",
+    "locate": "Показать в папке"
+  },
+  "catalog": {
+    "title": "Скачать карты",
+    "loading": "Загрузка списка карт Try Mode 2.0...",
+    "loadFailed": "Не удалось загрузить список карт Try Mode 2.0.",
+    "retry": "Повторить",
+    "search": "Поиск карт",
+    "noMatches": "Нет карт по запросу «{{query}}».",
+    "latestRelease": "Последняя версия:",
+    "refresh": "Обновить",
+    "aiPlayers": "Игроки-ИИ",
+    "runMap": "Играть: {{name}}",
+    "runTip": "Играть без установки. Некоторые элементы, например таланты, могут не загрузиться.",
+    "install": "Установить",
+    "installMap": "Установить: {{name}}",
+    "installTo": "Установить в"
+  },
+  "drop": {
+    "title": "Перетащите свою карту сюда, чтобы установить её:",
+    "replace": "Заменить",
+    "invalidTitle": "Недопустимый файл",
+    "singleFile": "Перетаскивайте только один файл .stormmap или .sc2map за раз.",
+    "invalidFile": "Перетащенный файл недопустим."
+  },
+  "update": {
+    "check": "Проверить обновления",
+    "available": "Доступно обновление",
+    "checking": "Поиск обновлений в GitHub Releases...",
+    "newVersion": "Доступна новая версия: <b>v{{latest}}</b> (текущая: v{{current}}).",
+    "upToDate": "У вас последняя версия! Текущая версия: v{{current}}.",
+    "installing": "Установка обновления и перезапуск...",
+    "downloading": "Загрузка обновления...",
+    "tryAgain": "Повторить",
+    "downloadInstall": "Скачать и установить",
+    "openRelease": "Открыть выпуск на GitHub"
+  },
+  "installing": {
+    "title": "Установка карты...",
+    "message": "Загрузка и установка: <b>{{map}}</b> → <b>{{slot}}</b>.",
+    "wait": "Подождите..."
+  },
+  "replace": {
+    "title": "Заменить установленную карту?",
+    "message": "{{slot}}: своя карта уже установлена. Её заменит {{replacement}}.",
+    "confirm": "Заменить",
+    "withChosenFile": "файл, который вы сейчас выберете",
+    "withGenerated": "карта, которую вы создадите"
+  },
+  "delete": {
+    "title": "Удалить установленную карту?",
+    "message": "{{slot}}: своя карта будет удалена, а официальная восстановлена."
+  },
+  "detect": {
+    "title": "Автоматический поиск",
+    "searching": "Поиск установленной Heroes of the Storm...",
+    "found": "Heroes of the Storm найдена",
+    "foundMessage": "{{details}}\n\nПуть: {{path}}",
+    "notFound": "Heroes of the Storm не найдена",
+    "notFoundMessage": "{{details}}\n\nНажмите «Обзор», чтобы выбрать папку Heroes of the Storm вручную."
+  },
+  "toast": {
+    "installed": "Карта установлена",
+    "deleted": "Карта удалена",
+    "dismiss": "Скрыть"
+  },
+  "error": {
+    "title": "Ошибка",
+    "unexpected": "Произошла непредвиденная ошибка.",
+    "initialization": "Ошибка запуска",
+    "installFailed": "Не удалось установить",
+    "deleteFailed": "Не удалось удалить"
+  }
+}

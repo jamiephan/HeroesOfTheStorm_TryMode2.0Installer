@@ -1,0 +1,109 @@
+{
+  "error": {
+    "unknown_slot": "Unknown map slot: %{slot_id}",
+    "install_map": "Failed to install map file: %{error}",
+    "launch_game": "Failed to launch Heroes of the Storm: %{error}",
+    "file_unreadable": "The selected file does not exist or cannot be read.",
+    "file_empty": "The file you selected is invalid or empty. Please check if your file is corrupted.",
+    "file_type": "The file you selected is invalid. It must be a .stormmap or .sc2map file.",
+    "map_not_in_release": "\"%{asset_name}\" is not part of the latest Try Mode 2.0 release.",
+    "fetch_catalog": "Failed to fetch Try Mode 2.0 release list: %{error}",
+    "parse_catalog": "Failed to parse Try Mode 2.0 release response: %{error}",
+    "url_invalid": "Invalid map download URL: %{error}",
+    "url_https": "Map download URL must use HTTPS.",
+    "url_credentials": "Map download URL must not contain embedded credentials.",
+    "url_no_host": "Map download URL is missing a host.",
+    "url_host": "Map download host '%{host}' is not allowed.",
+    "url_not_official": "Map download URL must point to an official Try Mode 2.0 release asset.",
+    "http_client": "Failed to create HTTP client: %{error}",
+    "download_too_large": "Map download exceeds maximum allowed size of %{max_bytes} bytes.",
+    "download_request": "Download request failed: %{error}",
+    "create_directory": "Failed to create target directory: %{error}",
+    "create_temp_map": "Failed to create temporary map file: %{error}",
+    "read_download": "Failed to read downloaded map bytes: %{error}",
+    "write_map": "Failed to write map file: %{error}",
+    "download_empty": "Downloaded map file is empty.",
+    "replace_map": "Failed to replace map file: %{error}",
+    "url_scheme": "Only HTTP(S) URLs can be opened externally.",
+    "folder_path": "Invalid folder path.",
+    "folder_dialog": "Folder selection dialog was interrupted.",
+    "invalid_path": "Selected path is not a valid filesystem path: %{error}",
+    "file_dialog": "File selection dialog was interrupted.",
+    "locate_file": "Failed to locate file in file explorer: %{error}",
+    "open_folder": "Failed to open folder: %{error}",
+    "open_url": "Failed to open URL: %{error}",
+    "open_generator": "Failed to open Storm Map Generator window: %{error}",
+    "close_generator": "Failed to close Storm Map Generator window: %{error}",
+    "heroes_path_missing": "Heroes of the Storm path is not configured.",
+    "save_settings": "Failed to save settings: %{error}",
+    "download_interrupted": "The download was interrupted.",
+    "install_generated": "Failed to install generated map: %{error}",
+    "generated_empty": "The generated map file is missing or empty.",
+    "generator_url": "Invalid Storm Map Generator URL: %{error}",
+    "version": "Invalid semantic version '%{raw}': %{error}",
+    "reach_github": "Failed to reach GitHub Releases: %{error}",
+    "parse_release": "Failed to parse GitHub Release metadata: %{error}",
+    "update_unsigned": "In-app auto-installation requires a signed release build. Please download the update from GitHub Releases.",
+    "init_updater": "Failed to initialize updater: %{error}",
+    "check_updates": "Failed to check for updates: %{error}",
+    "no_update": "No update is currently available.",
+    "install_update": "Failed to install update: %{error}",
+    "map_missing": "Map file does not exist at %{path}",
+    "delete_map": "Failed to delete %{slot}: %{error}",
+    "catalog_status": "GitHub API returned HTTP %{status} while fetching Try Mode 2.0 releases.",
+    "download_status": "Map download failed with HTTP %{status}.",
+    "too_many_redirects": "Too many redirects while downloading map.",
+    "switcher_missing": "%{file} was not found at %{path}.",
+    "github_status": "GitHub Releases API returned HTTP %{status}.",
+    "invalid_heroes_folder": "\"%{path}\" is not a valid Heroes of the Storm installation folder. Please select another folder. If you believe this is the correct folder, turn on \"Skip folder validation\" in Settings."
+  },
+  "detection": {
+    "agent_api": "Detected via Battle.net Agent API on 127.0.0.1:%{port}",
+    "product_db": "Detected via Battle.net Agent product.db",
+    "windows_registry": "Detected via Windows Uninstall Registry",
+    "battle_net_config": "Detected via Battle.net.config",
+    "default_path": "Detected in default Heroes of the Storm directory",
+    "not_found": "Heroes of the Storm installation not found automatically."
+  },
+  "map": {
+    "installed_file": "%{file} has been successfully installed to %{slot}.",
+    "installed": "%{map} has been successfully installed. Please launch %{slot} in the game to use the map.",
+    "generated_installed": "The generated map has been successfully installed. Please launch %{slot} in the game to use the map.",
+    "deleted": "%{slot} has been successfully deleted. It will be restored to the original map.",
+    "launched": "%{map} has been launched."
+  },
+  "generator": {
+    "window_title": "Try Mode 2.0 Installer - Storm Map Generator for %{slot}"
+  },
+  "dialog": {
+    "pick_heroes_folder": "Please select the Heroes of the Storm Installation Folder",
+    "pick_map_file": "Select a Heroes of the Storm custom map file",
+    "map_file_filter": "Storm Map Files"
+  },
+  "slot": {
+    "trymode": {
+      "name": "Try Mode",
+      "description": "The map can be launched when entering Try Mode in Heroes of the Storm."
+    },
+    "beginner": {
+      "name": "Tutorial: Beginner",
+      "description": "Beginner Tutorial."
+    },
+    "mapmechanic": {
+      "name": "Tutorial: Map Mechanic",
+      "description": "Battleground Training."
+    },
+    "veteran": {
+      "name": "Tutorial: Veteran",
+      "description": "Veteran Introduction."
+    }
+  },
+  "game_menu": {
+    "menu": "Menu",
+    "tutorials": "Tutorials",
+    "tutorial": "Tutorial",
+    "battleground_training": "Battleground Training",
+    "challenges": "Challenges",
+    "veteran_introduction": "Veteran Introduction"
+  }
+}

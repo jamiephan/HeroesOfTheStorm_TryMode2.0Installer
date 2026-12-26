@@ -1,6 +1,7 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Badge, Col, Container, Row } from 'react-bootstrap';
+import { useTranslation } from 'react-i18next';
 import { tauriApi } from '../api/tauri';
 import { useGlobalContext } from '../context/GlobalContext';
 import type { MapSlot } from '../types';
@@ -12,6 +13,7 @@ interface DragAndDropOverlayProps {
 }
 
 export default function DragAndDropOverlay({ enabled, children }: DragAndDropOverlayProps) {
+  const { t } = useTranslation();
   const { state, slots, showDialog, confirmReplaceMap, installMapFromFile } = useGlobalContext();
   const [isDragActive, setIsDragActive] = useState(false);
   const [hoveredSlotId, setHoveredSlotId] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export default function DragAndDropOverlay({ enabled, children }: DragAndDropOve
   const handleDropOnSlot = useCallback(
     async (paths: string[], slot: MapSlot) => {
       if (paths.length !== 1) {
-        showDialog('Invalid File', 'Please drop a single .stormmap or .sc2map file at a time.');
+        showDialog(t('drop.invalidTitle'), t('drop.singleFile'));
         return;
       }
 
@@ -43,17 +45,14 @@ export default function DragAndDropOverlay({ enabled, children }: DragAndDropOve
       try {
         await tauriApi.validateMapFile(filePath);
       } catch (err) {
-        showDialog(
-          'Invalid File',
-          typeof err === 'string' ? err : 'The file you dropped is invalid.',
-        );
+        showDialog(t('drop.invalidTitle'), typeof err === 'string' ? err : t('drop.invalidFile'));
         return;
       }
 
       const fileName = extractFileName(filePath);
       confirmReplaceMap(slot, fileName, () => void installMapFromFile(slot, filePath));
     },
-    [confirmReplaceMap, installMapFromFile, showDialog],
+    [confirmReplaceMap, installMapFromFile, showDialog, t],
   );
 
   const mapSlotsRef = useRef(state.mapSlots);
@@ -124,7 +123,7 @@ export default function DragAndDropOverlay({ enabled, children }: DragAndDropOve
         aria-hidden={!isDragActive}
       >
         <Container className="text-center">
-          <h2 className="h3 mb-4">Drop and install your custom map below:</h2>
+          <h2 className="h3 mb-4">{t('drop.title')}</h2>
           <Row xs={2} className="g-3">
             {slots.map((slot) => (
               <Col key={slot.id}>
@@ -139,7 +138,7 @@ export default function DragAndDropOverlay({ enabled, children }: DragAndDropOve
                   <span>{slot.name}</span>
                   {slot.installed && (
                     <Badge bg="warning" text="dark">
-                      Replace
+                      {t('drop.replace')}
                     </Badge>
                   )}
                 </div>

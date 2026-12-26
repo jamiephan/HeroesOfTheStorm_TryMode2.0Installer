@@ -1,0 +1,109 @@
+{
+  "error": {
+    "unknown_slot": "未知的地图位置：%{slot_id}",
+    "install_map": "无法安装地图文件：%{error}",
+    "launch_game": "无法启动《风暴英雄》：%{error}",
+    "file_unreadable": "所选文件不存在或无法读取。",
+    "file_empty": "所选文件无效或为空，请检查文件是否已损坏。",
+    "file_type": "所选文件无效，必须是 .stormmap 或 .sc2map 文件。",
+    "map_not_in_release": "“%{asset_name}”不在最新的 Try Mode 2.0 版本中。",
+    "fetch_catalog": "无法获取 Try Mode 2.0 版本列表：%{error}",
+    "parse_catalog": "无法解析 Try Mode 2.0 版本信息：%{error}",
+    "url_invalid": "地图下载网址无效：%{error}",
+    "url_https": "地图下载网址必须使用 HTTPS。",
+    "url_credentials": "地图下载网址不能包含登录凭据。",
+    "url_no_host": "地图下载网址缺少服务器地址。",
+    "url_host": "不允许使用下载服务器“%{host}”。",
+    "url_not_official": "地图下载网址必须指向 Try Mode 2.0 的官方文件。",
+    "http_client": "无法创建 HTTP 客户端：%{error}",
+    "download_too_large": "地图下载超出允许的最大大小（%{max_bytes} 字节）。",
+    "download_request": "下载请求失败：%{error}",
+    "create_directory": "无法创建目标文件夹：%{error}",
+    "create_temp_map": "无法创建临时地图文件：%{error}",
+    "read_download": "无法读取已下载的地图数据：%{error}",
+    "write_map": "无法写入地图文件：%{error}",
+    "download_empty": "下载的地图文件为空。",
+    "replace_map": "无法替换地图文件：%{error}",
+    "url_scheme": "只能在外部打开 HTTP(S) 网址。",
+    "folder_path": "文件夹路径无效。",
+    "folder_dialog": "文件夹选择已中断。",
+    "invalid_path": "所选路径无效：%{error}",
+    "file_dialog": "文件选择已中断。",
+    "locate_file": "无法在文件资源管理器中显示文件：%{error}",
+    "open_folder": "无法打开文件夹：%{error}",
+    "open_url": "无法打开网址：%{error}",
+    "open_generator": "无法打开 Storm Map Generator 窗口：%{error}",
+    "close_generator": "无法关闭 Storm Map Generator 窗口：%{error}",
+    "heroes_path_missing": "尚未设置《风暴英雄》的路径。",
+    "save_settings": "无法保存设置：%{error}",
+    "download_interrupted": "下载已中断。",
+    "install_generated": "无法安装生成的地图：%{error}",
+    "generated_empty": "生成的地图文件缺失或为空。",
+    "generator_url": "Storm Map Generator 网址无效：%{error}",
+    "version": "版本“%{raw}”无效：%{error}",
+    "reach_github": "无法连接到 GitHub Releases：%{error}",
+    "parse_release": "无法解析 GitHub 版本信息：%{error}",
+    "update_unsigned": "自动安装需要已签名的版本。请从 GitHub Releases 下载更新。",
+    "init_updater": "无法启动更新程序：%{error}",
+    "check_updates": "检查更新失败：%{error}",
+    "no_update": "目前没有可用更新。",
+    "install_update": "无法安装更新：%{error}",
+    "map_missing": "地图文件不存在：%{path}",
+    "delete_map": "无法删除%{slot}：%{error}",
+    "catalog_status": "获取 Try Mode 2.0 版本时，GitHub API 返回了 HTTP %{status}。",
+    "download_status": "地图下载失败：HTTP %{status}。",
+    "too_many_redirects": "下载地图时重定向次数过多。",
+    "switcher_missing": "在 %{path} 找不到 %{file}。",
+    "github_status": "GitHub Releases API 返回了 HTTP %{status}。",
+    "invalid_heroes_folder": "“%{path}”不是有效的《风暴英雄》安装文件夹，请选择其他文件夹。如果你确定该文件夹正确，请在设置中开启“跳过文件夹验证”。"
+  },
+  "detection": {
+    "agent_api": "通过 Battle.net Agent API（127.0.0.1:%{port}）检测到",
+    "product_db": "通过 Battle.net Agent product.db 检测到",
+    "windows_registry": "通过 Windows 注册表检测到",
+    "battle_net_config": "通过 Battle.net.config 检测到",
+    "default_path": "在《风暴英雄》默认文件夹中检测到",
+    "not_found": "未能自动找到《风暴英雄》的安装位置。"
+  },
+  "map": {
+    "installed_file": "%{file} 已成功安装到%{slot}。",
+    "installed": "%{map} 已成功安装。请在游戏中启动%{slot}以使用该地图。",
+    "generated_installed": "生成的地图已成功安装。请在游戏中启动%{slot}以使用该地图。",
+    "deleted": "%{slot}的地图已成功删除，将恢复为原始地图。",
+    "launched": "%{map} 已启动。"
+  },
+  "generator": {
+    "window_title": "Try Mode 2.0 Installer - %{slot}的 Storm Map Generator"
+  },
+  "dialog": {
+    "pick_heroes_folder": "请选择《风暴英雄》的安装文件夹",
+    "pick_map_file": "请选择《风暴英雄》自定义地图文件",
+    "map_file_filter": "Storm 地图文件"
+  },
+  "slot": {
+    "trymode": {
+      "name": "试用模式",
+      "description": "在《风暴英雄》中进入试用模式时会启动该地图。"
+    },
+    "beginner": {
+      "name": "教学：新手",
+      "description": "新手教学。"
+    },
+    "mapmechanic": {
+      "name": "教学：地图机制",
+      "description": "战场训练。"
+    },
+    "veteran": {
+      "name": "教学：老兵",
+      "description": "老兵介绍。"
+    }
+  },
+  "game_menu": {
+    "menu": "菜单",
+    "tutorials": "教学模式",
+    "tutorial": "教学模式",
+    "battleground_training": "战场训练",
+    "challenges": "挑战任务",
+    "veteran_introduction": "老兵介绍"
+  }
+}
