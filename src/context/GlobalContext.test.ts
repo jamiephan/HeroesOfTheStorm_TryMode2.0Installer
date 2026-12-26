@@ -8,7 +8,6 @@ const sampleSettings: AppSettings = {
   heroesPathSource: 'productDb',
   showStormMapGenerator: false,
   skipHeroesPathCheck: false,
-  showStormMapGeneratorDescription: true,
   showMapInstallDescription: true,
   showConfirmDeletedMap: true,
   installedMaps: ['trymode'],

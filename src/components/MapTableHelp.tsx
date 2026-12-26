@@ -3,7 +3,7 @@ import { useGlobalContext } from '../context/GlobalContext';
 import ExternalLink from './shared/ExternalLink';
 
 export default function MapTableHelp() {
-  const { state, updateSettings } = useGlobalContext();
+  const { updateSettings } = useGlobalContext();
 
   return (
     <Alert
@@ -36,21 +36,6 @@ export default function MapTableHelp() {
         </Badge>{' '}
         will populate with AI players).
       </p>
-      <ul>
-        {state.mapSlots.map((slot) => (
-          <li key={slot.id}>
-            <code>{slot.name}</code>: {slot.description.text}
-            {slot.description.inGamePath && (
-              <ul>
-                <li>
-                  The map can be launched in game via:{' '}
-                  <code>{slot.description.inGamePath.join(' -> ')}</code>
-                </li>
-              </ul>
-            )}
-          </li>
-        ))}
-      </ul>
       <p className="mb-0">
         You can also click &quot;Run&quot; to run a map directly without replacing your installed
         maps. However, there may be some issues such as talents not loading.

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Badge, Button, Dropdown, Form, Spinner, Table } from 'react-bootstrap';
+import { Badge, Button, Form, Spinner, Table } from 'react-bootstrap';
 import { tauriApi } from '../api/tauri';
 import { useGlobalContext } from '../context/GlobalContext';
 import type { MapSlot, OnlineMap, TryModeCatalog } from '../types';
@@ -7,19 +7,13 @@ import { filterOnlineMaps, formatRelativeTime } from '../utils/maps';
 import MapTableHelp from './MapTableHelp';
 import ExternalLink from './shared/ExternalLink';
 import IconButton from './shared/IconButton';
-import { IconDownload, IconFileUp, IconPlay, IconRefresh } from './shared/Icons';
+import { IconDownload, IconPlay, IconRefresh } from './shared/Icons';
 
 const FILTER_DEBOUNCE_MS = 300;
 
 export default function MapTable() {
-  const {
-    state,
-    confirmReplaceMap,
-    updateSettings,
-    installMapOnline,
-    pickAndInstallMapFile,
-    launchOnlineMap,
-  } = useGlobalContext();
+  const { state, confirmReplaceMap, updateSettings, installMapOnline, launchOnlineMap } =
+    useGlobalContext();
 
   const settings = state.settings;
   const [isLoading, setIsLoading] = useState(true);
@@ -88,10 +82,6 @@ export default function MapTable() {
     confirmReplaceMap(slot, map.prettyName, () => void installMapOnline(slot, map));
   };
 
-  const handlePickLocalFile = (slot: MapSlot) => {
-    confirmReplaceMap(slot, 'the file you choose next', () => void pickAndInstallMapFile(slot));
-  };
-
   const totalColumns = 2 + state.mapSlots.length;
 
   let content = null;
@@ -115,43 +105,21 @@ export default function MapTable() {
   } else {
     content = (
       <div className="map-table-container">
-        <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-          <div className="d-flex align-items-center gap-2">
-            <Form.Label htmlFor="map-filter-input" className="mb-0 text-nowrap small">
-              Filter:
-            </Form.Label>
-            <Form.Control
-              id="map-filter-input"
-              type="text"
-              size="sm"
-              className="w-auto"
-              placeholder="Alterac Pass"
-              aria-label="Filter maps"
-              value={filterText}
-              onChange={(e) => handleFilterChange(e.target.value)}
-              onBlur={handleFilterBlur}
-            />
-          </div>
-          <div className="d-flex flex-wrap gap-2">
-            <Dropdown className="d-flex">
-              <Dropdown.Toggle
-                variant="primary"
-                size="sm"
-                id="install-local-map-dropdown"
-                className="d-inline-flex align-items-center gap-1"
-              >
-                <IconFileUp size={16} />
-                <span>Install Local Map File</span>
-              </Dropdown.Toggle>
-              <Dropdown.Menu>
-                {state.mapSlots.map((slot) => (
-                  <Dropdown.Item key={slot.id} onClick={() => handlePickLocalFile(slot)}>
-                    {slot.name}
-                  </Dropdown.Item>
-                ))}
-              </Dropdown.Menu>
-            </Dropdown>
-          </div>
+        <div className="d-flex align-items-center gap-2 mb-3">
+          <Form.Label htmlFor="map-filter-input" className="mb-0 text-nowrap small">
+            Filter:
+          </Form.Label>
+          <Form.Control
+            id="map-filter-input"
+            type="text"
+            size="sm"
+            className="w-auto"
+            placeholder="Alterac Pass"
+            aria-label="Filter maps"
+            value={filterText}
+            onChange={(e) => handleFilterChange(e.target.value)}
+            onBlur={handleFilterBlur}
+          />
         </div>
         <Table hover responsive className="align-middle mb-0">
           <thead>

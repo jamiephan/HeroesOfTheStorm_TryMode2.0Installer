@@ -97,6 +97,21 @@ export function IconRefresh(props: IconProps) {
   );
 }
 
+export function IconWand(props: IconProps) {
+  return (
+    <SvgIcon {...props}>
+      <path d="m3 21 12-12" />
+      <path d="M15 4V2" />
+      <path d="M15 16v-2" />
+      <path d="M8 9h2" />
+      <path d="M20 9h2" />
+      <path d="m17.8 11.8 1.2 1.2" />
+      <path d="m17.8 6.2 1.2-1.2" />
+      <path d="m12.2 6.2-1.2-1.2" />
+    </SvgIcon>
+  );
+}
+
 export function IconTrash(props: IconProps) {
   return (
     <SvgIcon {...props}>

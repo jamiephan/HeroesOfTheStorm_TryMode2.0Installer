@@ -6,7 +6,6 @@
  */
 
 :root {
-  interpolate-size: allow-keywords;
   --app-navbar-height: 56px;
 }
 
@@ -123,44 +122,4 @@ body.modal-open,
 
 .drop-target {
   min-height: 100px;
-}
-
-/* Animated show / hide of main screen sections */
-
-.collapsible-section {
-  display: block;
-  block-size: auto;
-  opacity: 1;
-  overflow: hidden;
-  padding-bottom: 1.5rem;
-}
-
-.collapsible-section[data-animated='true'] {
-  transition:
-    display 280ms ease-out,
-    block-size 280ms ease-out,
-    opacity 220ms ease-out,
-    padding-bottom 280ms ease-out;
-  transition-behavior: allow-discrete !important;
-}
-
-@starting-style {
-  .collapsible-section[data-animated='true'] {
-    block-size: 0;
-    opacity: 0;
-    padding-bottom: 0;
-  }
-}
-
-.collapsible-section[hidden] {
-  display: none;
-  block-size: 0;
-  opacity: 0;
-  padding-bottom: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .collapsible-section[data-animated='true'] {
-    transition: none !important;
-  }
 }

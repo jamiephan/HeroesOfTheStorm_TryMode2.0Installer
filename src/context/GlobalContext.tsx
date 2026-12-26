@@ -507,7 +507,7 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
         slot.id,
         {
           title: 'Delete Installed Map?',
-          message: `The custom map in ${slot.name} will be deleted and the original in-game map restored.`,
+          message: `The custom map in ${slot.name} will be deleted and the official map restored.`,
           confirmLabel: 'Delete',
         },
         () =>

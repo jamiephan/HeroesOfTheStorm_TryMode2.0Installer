@@ -14,7 +14,7 @@ const PREFERENCE_ITEMS: PreferenceItem[] = [
   {
     key: 'showStormMapGenerator',
     title: 'Storm Map Generator',
-    description: 'Show the Storm Map Generator section on the main screen.',
+    description: 'Offer the generator in the Manage menu of each map.',
   },
   {
     key: 'showConfirmDeletedMap',
@@ -25,11 +25,6 @@ const PREFERENCE_ITEMS: PreferenceItem[] = [
     key: 'showMapInstallDescription',
     title: 'Download & install tips',
     description: 'Show the help banner above the map list.',
-  },
-  {
-    key: 'showStormMapGeneratorDescription',
-    title: 'Map generator tips',
-    description: 'Show the help banner above Storm Map Generator.',
   },
   {
     key: 'skipHeroesPathCheck',
