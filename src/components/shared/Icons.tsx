@@ -33,6 +33,14 @@ export function IconClose(props: IconProps) {
   );
 }
 
+export function IconMinimize(props: IconProps) {
+  return (
+    <SvgIcon {...props}>
+      <path d="M5 12h14" />
+    </SvgIcon>
+  );
+}
+
 export function IconLaunch(props: IconProps) {
   return (
     <SvgIcon {...props}>

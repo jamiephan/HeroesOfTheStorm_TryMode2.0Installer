@@ -1,18 +1,13 @@
 import { useState } from 'react';
-import { Button, Table } from 'react-bootstrap';
+import { ButtonGroup, Table } from 'react-bootstrap';
 import { useGlobalContext } from '../context/GlobalContext';
 import type { MapSlot } from '../types';
-import { IconFolderOpen, IconPlay, IconTrash } from './shared/Icons';
+import IconButton from './shared/IconButton';
+import { IconLaunch, IconPlay, IconTrash } from './shared/Icons';
 
 export default function InstalledMaps() {
-  const {
-    state,
-    slots,
-    confirmIfSlotInstalled,
-    deleteInstalledMap,
-    locateInstalledMap,
-    launchInstalledMap,
-  } = useGlobalContext();
+  const { state, slots, deleteInstalledMap, locateInstalledMap, launchInstalledMap } =
+    useGlobalContext();
 
   const settings = state.settings;
   const installedSlots = slots.filter((slot) => slot.installed);
@@ -32,7 +27,7 @@ export default function InstalledMaps() {
   if (renderedSlots.length === 0) return null;
 
   return (
-    <Table bordered hover responsive className="align-middle mb-0">
+    <Table hover responsive className="align-middle mb-0">
       <thead>
         <tr>
           <th>Name</th>
@@ -44,44 +39,29 @@ export default function InstalledMaps() {
           <tr key={slot.id}>
             <td>{slot.name}</td>
             <td className="text-end text-nowrap">
-              <div className="d-inline-flex flex-wrap justify-content-end gap-2">
-                <Button
+              <ButtonGroup size="sm" aria-label={`${slot.name} actions`}>
+                <IconButton
                   variant="secondary"
-                  size="sm"
-                  className="d-inline-flex align-items-center gap-1"
                   onClick={() => void launchInstalledMap(slot.id)}
+                  icon={<IconPlay />}
                 >
-                  <IconPlay size={16} />
-                  <span>Run</span>
-                </Button>
-                <Button
-                  variant="outline-light"
-                  size="sm"
-                  className="d-inline-flex align-items-center gap-1"
+                  Run
+                </IconButton>
+                <IconButton
+                  variant="primary"
                   onClick={() => void locateInstalledMap(slot.id)}
+                  icon={<IconLaunch />}
                 >
-                  <IconFolderOpen size={16} />
-                  <span>Locate</span>
-                </Button>
-                <Button
+                  Locate
+                </IconButton>
+                <IconButton
                   variant="danger"
-                  size="sm"
-                  className="d-inline-flex align-items-center gap-1"
-                  onClick={() => {
-                    confirmIfSlotInstalled(
-                      slot.id,
-                      `Confirm delete custom ${slot.name}?`,
-                      `Are you sure you want to delete the custom installed ${slot.name}? This will revert to the default in-game map.`,
-                      () => {
-                        void deleteInstalledMap(slot.id);
-                      },
-                    );
-                  }}
+                  onClick={() => deleteInstalledMap(slot)}
+                  icon={<IconTrash />}
                 >
-                  <IconTrash size={16} />
-                  <span>Delete</span>
-                </Button>
-              </div>
+                  Delete
+                </IconButton>
+              </ButtonGroup>
             </td>
           </tr>
         ))}

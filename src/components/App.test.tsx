@@ -7,6 +7,7 @@ import type { AppSettings, MapSlot, TryModeCatalog, UpdateCheckResult } from '..
 const invokeMock = vi.fn();
 const listenMock = vi.fn();
 const onDragDropEventMock = vi.fn();
+const minimizeMock = vi.fn();
 
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: (...args: unknown[]) => invokeMock(...args),
@@ -14,6 +15,10 @@ vi.mock('@tauri-apps/api/core', () => ({
 
 vi.mock('@tauri-apps/api/event', () => ({
   listen: (...args: unknown[]) => listenMock(...args),
+}));
+
+vi.mock('@tauri-apps/api/window', () => ({
+  getCurrentWindow: () => ({ minimize: () => minimizeMock() }),
 }));
 
 vi.mock('@tauri-apps/api/webview', () => ({
@@ -66,7 +71,6 @@ function createSettings(overrides: Partial<AppSettings> = {}): AppSettings {
     heroesPath: 'D:\\Games\\Heroes of the Storm',
     heroesPathSource: 'productDb',
     showStormMapGenerator: true,
-    showMoreSettings: false,
     skipHeroesPathCheck: false,
     showStormMapGeneratorDescription: true,
     showMapInstallDescription: true,
@@ -104,6 +108,8 @@ describe('App UI integration', () => {
       return Promise.resolve(() => {});
     });
     onDragDropEventMock.mockReset();
+    minimizeMock.mockReset();
+    minimizeMock.mockResolvedValue(undefined);
     onDragDropEventMock.mockResolvedValue(() => {});
 
     currentSettings = createSettings();
@@ -190,7 +196,7 @@ describe('App UI integration', () => {
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Check for Updates' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Open Folder' })).not.toBeInTheDocument();
-    expect(screen.queryByText('D:\\Games\\Heroes of the Storm')).not.toBeInTheDocument();
+    expect(screen.queryByDisplayValue('D:\\Games\\Heroes of the Storm')).not.toBeInTheDocument();
     expect(screen.getByText(/Cursed Hollow/)).toBeInTheDocument();
     expect(screen.getByText('Installed Maps')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Storm Map Generator' })).toBeInTheDocument();
@@ -204,7 +210,7 @@ describe('App UI integration', () => {
     expect(await screen.findByText('Heroes of the Storm Not Found')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Open Settings' }));
     expect(await screen.findByText('Installation Folder')).toBeInTheDocument();
-    expect(screen.getByText('Not configured')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Not configured')).toBeInTheDocument();
     expect(screen.queryByText('heroesPath')).not.toBeInTheDocument();
   });
 
@@ -260,10 +266,10 @@ describe('App UI integration', () => {
     expect(screen.queryByRole('button', { name: 'Links' })).not.toBeInTheDocument();
 
     const settingsBtn = screen.getByRole('button', { name: 'Settings' });
-    expect(settingsBtn).toHaveTextContent('');
+    expect(settingsBtn).toHaveTextContent('Settings');
 
     await user.click(settingsBtn);
-    expect(await screen.findByText('D:\\Games\\Heroes of the Storm')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('D:\\Games\\Heroes of the Storm')).toBeInTheDocument();
     expect(screen.queryByText('Battle.net product.db')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'About' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open Folder' })).toBeInTheDocument();
@@ -315,17 +321,7 @@ describe('App UI integration', () => {
     expect(invokeMock).toHaveBeenCalledWith('redetect_heroes_path');
     expect(await screen.findByText('Heroes of the Storm Detected')).toBeInTheDocument();
 
-    const dialogs = screen.getAllByRole('dialog');
-    const alertDialog = dialogs.find((el) =>
-      el.textContent?.includes('Heroes of the Storm Detected'),
-    );
-    expect(alertDialog).toBeDefined();
-    expect(alertDialog).toHaveClass('modal-stacked');
-    expect(alertDialog!.querySelector('.modal-header .btn-close')).not.toBeNull();
-    const alertFooterClose = Array.from(alertDialog!.querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'Close',
-    );
-    expect(alertFooterClose).toBeUndefined();
+    await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(1));
   });
 
   it('filters map rows live, renders empty filter state, and confirms before deleting installed maps', async () => {
@@ -345,10 +341,10 @@ describe('App UI integration', () => {
     expect(screen.getByText('No maps match "NoSuchMap".')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(await screen.findByText('Confirm delete custom Try Mode?')).toBeInTheDocument();
+    expect(await screen.findByText('Delete Installed Map?')).toBeInTheDocument();
     expect(screen.getByRole('dialog')).not.toHaveClass('modal-stacked');
 
-    await user.click(screen.getByRole('button', { name: 'OK' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => {
       expect(invokeMock).toHaveBeenCalledWith('delete_map', { slotId: 'trymode' });
     });
@@ -366,7 +362,8 @@ describe('App UI integration', () => {
       latestVersion: '2.1.0',
       updateAvailable: true,
       canAutoInstall: false,
-      releaseNotes: 'Added arm64 builds',
+      releaseNotes:
+        '### Features\n\n* Added arm64 builds ([abc123](https://github.com/jamiephan/commit/abc123))',
       releaseUrl:
         'https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/releases/latest',
       publishedAt: '2026-12-16T00:00:00Z',
@@ -377,7 +374,12 @@ describe('App UI integration', () => {
 
     expect(invokeMock).toHaveBeenCalledWith('check_app_update');
     expect(await screen.findByText('v2.1.0')).toBeInTheDocument();
-    expect(screen.getByText('Added arm64 builds')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Features' })).toBeInTheDocument();
+    expect(screen.getByText(/Added arm64 builds/)).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'abc123' }));
+    expect(invokeMock).toHaveBeenCalledWith('open_external_url', {
+      url: 'https://github.com/jamiephan/commit/abc123',
+    });
     expect(screen.getByRole('button', { name: 'Open GitHub Release' })).toBeInTheDocument();
 
     const dialogs = screen.getAllByRole('dialog');
@@ -393,6 +395,29 @@ describe('App UI integration', () => {
       (b) => b.textContent?.trim() === 'Close',
     );
     expect(updateFooterClose).toBeUndefined();
+  });
+
+  it('offers Try Again only when the update check failed', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole('button', { name: 'Refresh' });
+
+    const respond = invokeMock.getMockImplementation()!;
+    let offline = true;
+    invokeMock.mockImplementation((cmd, ...args) =>
+      cmd === 'check_app_update' && offline
+        ? Promise.reject('Network unreachable')
+        : respond(cmd, ...args),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await user.click(await screen.findByRole('button', { name: 'Check for Updates' }));
+    expect(await screen.findByText('Network unreachable')).toBeInTheDocument();
+
+    offline = false;
+    await user.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(await screen.findByText(/You are up to date/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try Again' })).not.toBeInTheDocument();
   });
 
   it('automatically checks for updates on startup and only opens the modal when a new version is available', async () => {
@@ -472,11 +497,8 @@ describe('App UI integration', () => {
     });
     expect(await screen.findByText('Heroes of the Storm Detected')).toBeInTheDocument();
 
-    // Dismiss alert dialog, then test error path
-    const alertDialog = screen
-      .getAllByRole('dialog')
-      .find((el) => el.textContent?.includes('Heroes of the Storm Detected'))!;
-    await user.click(alertDialog.querySelector('.modal-header .btn-close') as HTMLElement);
+    // The loading dialog closes and the result is a toast; then test the error path
+    await waitFor(() => expect(loadingDialog).not.toBeInTheDocument());
 
     await user.click(autoDetectBtn);
     expect(autoDetectBtn).toBeDisabled();
@@ -490,6 +512,26 @@ describe('App UI integration', () => {
       expect(autoDetectBtn).not.toBeDisabled();
     });
     expect(await screen.findByText('Detection failed')).toBeInTheDocument();
+  });
+
+  it('keeps the title bar usable and the dialog on the body background while a modal is open', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText('Alterac Pass');
+    const settingsBtn = screen.getByRole('button', { name: 'Settings' });
+    const closeBtn = screen.getByRole('button', { name: 'Close' });
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.querySelector('.modal-content')).toHaveClass('bg-body');
+    expect(settingsBtn).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Minimize', hidden: true }));
+    expect(minimizeMock).toHaveBeenCalledTimes(1);
+
+    await user.click(closeBtn);
+    expect(invokeMock).toHaveBeenCalledWith('close_app');
   });
 
   it('stays silent on startup when update check fails with a network error', async () => {
@@ -573,10 +615,10 @@ describe('App UI integration', () => {
     await screen.findByText('Alterac Pass');
 
     await user.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(await screen.findByText('Confirm delete custom Try Mode?')).toBeInTheDocument();
+    expect(await screen.findByText('Delete Installed Map?')).toBeInTheDocument();
     expect(invokeMock).not.toHaveBeenCalledWith('delete_map', { slotId: 'trymode' });
 
-    await user.click(screen.getByRole('button', { name: 'OK' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => {
       expect(invokeMock).toHaveBeenCalledWith('delete_map', { slotId: 'trymode' });
     });
@@ -593,7 +635,7 @@ describe('App UI integration', () => {
     await screen.findByText('Alterac Pass');
 
     await user.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(screen.queryByText('Confirm delete custom Try Mode?')).not.toBeInTheDocument();
+    expect(screen.queryByText('Delete Installed Map?')).not.toBeInTheDocument();
     await waitFor(() => {
       expect(invokeMock).toHaveBeenCalledWith('delete_map', { slotId: 'trymode' });
     });
@@ -604,8 +646,8 @@ describe('App UI integration', () => {
 
     await screen.findByText('Alterac Pass');
     await user.click(screen.getAllByRole('button', { name: 'Install' })[0]);
-    expect(await screen.findByText('Confirm override custom Try Mode?')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'OK' }));
+    expect(await screen.findByText('Replace Installed Map?')).toBeInTheDocument();
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Replace' }));
 
     await waitFor(() => {
       expect(invokeMock).toHaveBeenCalledWith('install_map_online', {
@@ -613,7 +655,12 @@ describe('App UI integration', () => {
         assetName: 'Alterac.Pass.stormmap',
       });
     });
-    expect(await screen.findByText('Map installed successfully.')).toBeInTheDocument();
+    const toast = (await screen.findByText('Map installed successfully.')).closest('.toast');
+    expect(toast).toHaveTextContent('Map Installed');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(within(toast as HTMLElement).getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(toast).not.toBeInTheDocument());
   });
 
   it('keeps a newer settings event when an older command response arrives later', async () => {
@@ -670,7 +717,7 @@ describe('App UI integration', () => {
     await screen.findByText('Alterac Pass');
     await waitFor(() => expect(dropHandler).toBeDefined());
 
-    const slotTarget = document.querySelector('.draggable-items') as HTMLElement;
+    const slotTarget = document.querySelector('.drop-target') as HTMLElement;
     slotTarget.getBoundingClientRect = () =>
       ({ left: 0, right: 100, top: 0, bottom: 100 }) as DOMRect;
     dropHandler({

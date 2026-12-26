@@ -1,5 +1,7 @@
-import { Button, Modal, ProgressBar, Spinner } from 'react-bootstrap';
+import { Modal, ProgressBar, Spinner } from 'react-bootstrap';
 import { useGlobalContext } from '../context/GlobalContext';
+import AppModal from './shared/AppModal';
+import IconButton from './shared/IconButton';
 import {
   IconAlertCircle,
   IconCheckCircle,
@@ -8,6 +10,7 @@ import {
   IconLaunch,
   IconRefresh,
 } from './shared/Icons';
+import ReleaseNotes from './shared/ReleaseNotes';
 
 export default function UpdateModal() {
   const { state, closeUpdateModal, checkForUpdates, installUpdate, openExternalUrl } =
@@ -27,24 +30,15 @@ export default function UpdateModal() {
       ? Math.min(100, Math.round((updateProgress.downloaded / updateProgress.total) * 100))
       : undefined;
 
-  const isStacked = state.settingsModalOpen;
-
   return (
-    <Modal
+    <AppModal
       show={updateModalOpen}
-      onHide={isInstallingUpdate ? undefined : closeUpdateModal}
-      centered
-      backdrop={isInstallingUpdate ? 'static' : true}
-      keyboard={!isInstallingUpdate}
-      className={isStacked ? 'modal-stacked' : undefined}
-      backdropClassName={isStacked ? 'modal-backdrop-stacked' : undefined}
+      onHide={closeUpdateModal}
+      busy={isInstallingUpdate}
+      stacked={state.settingsModalOpen}
+      icon={<IconRefresh size={20} strokeWidth={2} />}
+      title={updateResult?.updateAvailable ? 'Update Available' : 'Check for Updates'}
     >
-      <Modal.Header closeButton={!isInstallingUpdate}>
-        <Modal.Title className="d-inline-flex align-items-center gap-2">
-          <IconRefresh size={20} strokeWidth={2} />
-          <span>Check for Updates</span>
-        </Modal.Title>
-      </Modal.Header>
       <Modal.Body>
         {isCheckingUpdate && (
           <div className="d-flex align-items-center gap-2">
@@ -67,20 +61,18 @@ export default function UpdateModal() {
                 <p className="d-flex align-items-start gap-2 mb-3">
                   <IconInfoCircle className="text-info flex-shrink-0 mt-1" />
                   <span>
-                    A new version is available: <b>v{updateResult.latestVersion}</b> (current:{' '}
-                    <code>v{updateResult.currentVersion}</code>).
+                    A new version is available: <b>v{updateResult.latestVersion}</b> (current: v
+                    {updateResult.currentVersion}).
                   </span>
                 </p>
                 {updateResult.releaseNotes && (
-                  <div className="release-notes-box">{updateResult.releaseNotes}</div>
+                  <ReleaseNotes>{updateResult.releaseNotes}</ReleaseNotes>
                 )}
               </>
             ) : (
               <p className="text-success d-flex align-items-center gap-2 mb-0">
                 <IconCheckCircle className="flex-shrink-0" />
-                <span>
-                  You are up to date! Current version: <code>v{updateResult.currentVersion}</code>.
-                </span>
+                <span>You are up to date! Current version: v{updateResult.currentVersion}.</span>
               </p>
             )}
           </>
@@ -101,45 +93,39 @@ export default function UpdateModal() {
           </div>
         )}
       </Modal.Body>
-      {!isCheckingUpdate && (!isInstallingUpdate || Boolean(updateResult?.updateAvailable)) && (
-        <Modal.Footer>
-          {!isInstallingUpdate && (
-            <Button
-              variant="secondary"
-              size="sm"
-              className="d-inline-flex align-items-center gap-1"
+      {(updateResult?.updateAvailable || updateError) && (
+        <Modal.Footer className="align-items-stretch">
+          {!updateResult?.updateAvailable && (
+            <IconButton
+              variant="primary"
               onClick={() => void checkForUpdates()}
+              icon={<IconRefresh />}
             >
-              <IconRefresh size={16} />
-              <span>Check Again</span>
-            </Button>
+              Try Again
+            </IconButton>
           )}
 
           {updateResult?.updateAvailable &&
             (updateResult.canAutoInstall ? (
-              <Button
+              <IconButton
                 variant="primary"
-                size="sm"
-                className="d-inline-flex align-items-center gap-1"
                 disabled={isInstallingUpdate}
                 onClick={() => void installUpdate()}
+                icon={<IconDownload />}
               >
-                <IconDownload size={16} />
-                <span>Download &amp; Install</span>
-              </Button>
+                Download &amp; Install
+              </IconButton>
             ) : (
-              <Button
+              <IconButton
                 variant="primary"
-                size="sm"
-                className="d-inline-flex align-items-center gap-1"
                 onClick={() => void openExternalUrl(updateResult.releaseUrl)}
+                icon={<IconLaunch />}
               >
-                <IconLaunch size={16} />
-                <span>Open GitHub Release</span>
-              </Button>
+                Open GitHub Release
+              </IconButton>
             ))}
         </Modal.Footer>
       )}
-    </Modal>
+    </AppModal>
   );
 }

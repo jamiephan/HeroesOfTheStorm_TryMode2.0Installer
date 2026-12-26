@@ -1,7 +1,9 @@
-import { Button, Modal } from 'react-bootstrap';
+import { Modal } from 'react-bootstrap';
 import { useGlobalContext } from '../context/GlobalContext';
 import Config from './Config';
+import AppModal from './shared/AppModal';
 import ExternalLink from './shared/ExternalLink';
+import IconButton from './shared/IconButton';
 import { IconRefresh, IconSettings } from './shared/Icons';
 
 const REPO_URL = 'https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer';
@@ -14,23 +16,18 @@ export default function SettingsModal() {
   };
 
   return (
-    <Modal
+    <AppModal
       show={state.settingsModalOpen}
       onHide={closeSettingsModal}
       restoreFocus={false}
-      centered
       scrollable
+      icon={<IconSettings size={20} strokeWidth={2} />}
+      title="Settings"
     >
-      <Modal.Header closeButton>
-        <Modal.Title className="d-inline-flex align-items-center gap-2">
-          <IconSettings size={20} strokeWidth={2} />
-          <span>Settings</span>
-        </Modal.Title>
-      </Modal.Header>
       <Modal.Body>
         <Config />
       </Modal.Body>
-      <Modal.Footer className="d-flex align-items-center justify-content-between py-2">
+      <Modal.Footer className="justify-content-between">
         <div className="d-flex align-items-center gap-2 small text-body-secondary">
           {state.appVersion && (
             <>
@@ -42,16 +39,10 @@ export default function SettingsModal() {
           )}
           <ExternalLink href={REPO_URL}>Source Code</ExternalLink>
         </div>
-        <Button
-          variant="outline-light"
-          size="sm"
-          className="d-inline-flex align-items-center gap-1"
-          onClick={handleCheckForUpdates}
-        >
-          <IconRefresh size={16} />
-          <span>Check for Updates</span>
-        </Button>
+        <IconButton variant="primary" onClick={handleCheckForUpdates} icon={<IconRefresh />}>
+          Check for Updates
+        </IconButton>
       </Modal.Footer>
-    </Modal>
+    </AppModal>
   );
 }

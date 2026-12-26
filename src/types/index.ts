@@ -12,7 +12,6 @@ export interface AppSettings {
   heroesPath: string | null;
   heroesPathSource: DetectionSource | null;
   showStormMapGenerator: boolean;
-  showMoreSettings: boolean;
   skipHeroesPathCheck: boolean;
   showStormMapGeneratorDescription: boolean;
   showMapInstallDescription: boolean;
@@ -27,7 +26,6 @@ export interface AppSettings {
 
 export type BooleanSettingKey =
   | 'showStormMapGenerator'
-  | 'showMoreSettings'
   | 'skipHeroesPathCheck'
   | 'showStormMapGeneratorDescription'
   | 'showMapInstallDescription'
@@ -35,7 +33,6 @@ export type BooleanSettingKey =
 
 export interface SettingsPatch {
   showStormMapGenerator?: boolean;
-  showMoreSettings?: boolean;
   skipHeroesPathCheck?: boolean;
   showStormMapGeneratorDescription?: boolean;
   showMapInstallDescription?: boolean;
@@ -113,11 +110,18 @@ export interface UpdateProgressEvent {
 
 export interface DialogState {
   show: boolean;
-  withYesNo: boolean;
+  /** Label of the confirm button. Set only when the dialog asks for confirmation. */
+  confirmLabel?: string;
   isLoading?: boolean;
   title: string;
   message: string;
   callback?: () => void;
+}
+
+export interface ToastMessage {
+  id: number;
+  title: string;
+  message: string;
 }
 
 export interface InstallingMapInfo {

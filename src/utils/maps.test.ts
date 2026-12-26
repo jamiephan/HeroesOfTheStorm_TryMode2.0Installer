@@ -19,7 +19,6 @@ function settings(overrides: Partial<AppSettings> = {}): AppSettings {
     heroesPath: null,
     heroesPathSource: null,
     showStormMapGenerator: true,
-    showMoreSettings: false,
     skipHeroesPathCheck: false,
     showStormMapGeneratorDescription: true,
     showMapInstallDescription: true,

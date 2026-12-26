@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button } from 'react-bootstrap';
-import { useGlobalContext } from '../context/GlobalContext';
+import { Alert } from 'react-bootstrap';
+import { hasOpenModal, useGlobalContext } from '../context/GlobalContext';
 import DragAndDropOverlay from './DragAndDropOverlay';
 import InstalledMaps from './InstalledMaps';
 import MapTable from './MapTable';
@@ -8,6 +8,8 @@ import SettingsModal from './SettingsModal';
 import StormMapGenerator from './StormMapGenerator';
 import UpdateModal from './UpdateModal';
 import AlertDialog from './shared/AlertDialog';
+import Toasts from './shared/Toasts';
+import IconButton from './shared/IconButton';
 import { IconFolderOpen, IconRefresh, IconSettings } from './shared/Icons';
 
 export default function Main() {
@@ -27,53 +29,37 @@ export default function Main() {
     return () => cancelAnimationFrame(rafId);
   }, [hasHeroesPath]);
 
-  const dragEnabled = Boolean(
-    hasHeroesPath &&
-    !state.dialog.show &&
-    !state.installingMap &&
-    !state.settingsModalOpen &&
-    !state.updateModalOpen,
-  );
+  const dragEnabled = Boolean(hasHeroesPath && !hasOpenModal(state));
 
   return (
     <div className="main-body">
       <DragAndDropOverlay enabled={dragEnabled}>
         {settings && !settings.heroesPath && (
-          <Alert variant="warning" className="mb-0">
+          <Alert variant="warning" className="mb-0 text-dark">
             <Alert.Heading>Heroes of the Storm Not Found</Alert.Heading>
             <p>
               Please configure your Heroes of the Storm installation folder in Settings before
               installing custom maps.
             </p>
             <div className="d-flex flex-wrap gap-2">
-              <Button
-                variant="primary"
-                size="sm"
-                className="d-inline-flex align-items-center gap-1"
-                onClick={openSettingsModal}
-              >
-                <IconSettings size={16} />
-                <span>Open Settings</span>
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="d-inline-flex align-items-center gap-1"
+              <IconButton variant="primary" onClick={openSettingsModal} icon={<IconSettings />}>
+                Open Settings
+              </IconButton>
+              <IconButton
+                variant="dark"
                 onClick={() => void pickHeroesFolder()}
+                icon={<IconFolderOpen />}
               >
-                <IconFolderOpen size={16} />
-                <span>Select Folder</span>
-              </Button>
-              <Button
-                variant="outline-light"
-                size="sm"
-                className="d-inline-flex align-items-center gap-1"
+                Browse
+              </IconButton>
+              <IconButton
+                variant="dark"
                 disabled={state.isRedetectingHeroesPath}
                 onClick={() => void redetectHeroesPath()}
+                icon={<IconRefresh />}
               >
-                <IconRefresh size={16} />
-                <span>Auto-Detect</span>
-              </Button>
+                Auto-Detect
+              </IconButton>
             </div>
           </Alert>
         )}
@@ -103,6 +89,7 @@ export default function Main() {
         <SettingsModal />
         <UpdateModal />
         <AlertDialog />
+        <Toasts />
       </DragAndDropOverlay>
     </div>
   );

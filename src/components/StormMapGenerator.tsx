@@ -1,13 +1,14 @@
-import { Alert, Button, Table } from 'react-bootstrap';
+import { Alert, Card, Col, Row } from 'react-bootstrap';
 import { useGlobalContext } from '../context/GlobalContext';
 import ExternalLink from './shared/ExternalLink';
+import IconButton from './shared/IconButton';
 import { IconClose, IconLaunch } from './shared/Icons';
 
 export default function StormMapGenerator() {
   const {
     state,
     slots,
-    confirmIfSlotInstalled,
+    confirmReplaceMap,
     updateSettings,
     openStormMapGenerator,
     closeStormMapGenerator,
@@ -21,7 +22,8 @@ export default function StormMapGenerator() {
       {settings.showStormMapGeneratorDescription && (
         <Alert
           variant="dark"
-          className="help-banner mb-3"
+          className="mb-3"
+          closeVariant="white"
           dismissible
           onClose={() =>
             void updateSettings({
@@ -41,55 +43,44 @@ export default function StormMapGenerator() {
           </p>
         </Alert>
       )}
-      <Table bordered hover responsive className="align-middle mb-0">
-        <thead>
-          <tr>
-            {slots.map((slot) => (
-              <th key={slot.id} className="text-center">
-                {slot.name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            {slots.map((slot) => {
-              return (
-                <td key={slot.id} className="text-center">
+      <Row xs={2} md={4} className="g-3">
+        {slots.map((slot) => {
+          return (
+            <Col key={slot.id}>
+              <Card border="primary" className="h-100 text-center">
+                <Card.Body>
+                  <Card.Title as="h3" className="h6">
+                    {slot.name}
+                  </Card.Title>
                   {!slot.generatorOpen ? (
-                    <Button
+                    <IconButton
                       variant="primary"
-                      size="sm"
-                      className="d-inline-flex align-items-center gap-1"
-                      onClick={() => {
-                        confirmIfSlotInstalled(
-                          slot.id,
-                          `Confirm override custom ${slot.name}?`,
-                          `Seems you have a custom ${slot.name} map. Launching Storm Map Generator and generating a map file will override the existing one. Do you wish to continue?`,
+                      onClick={() =>
+                        confirmReplaceMap(
+                          slot,
+                          'the map you generate',
                           () => void openStormMapGenerator(slot.id),
-                        );
-                      }}
+                        )
+                      }
+                      icon={<IconLaunch />}
                     >
-                      <IconLaunch size={16} />
-                      <span>Launch</span>
-                    </Button>
+                      Launch
+                    </IconButton>
                   ) : (
-                    <Button
+                    <IconButton
                       variant="danger"
-                      size="sm"
-                      className="d-inline-flex align-items-center gap-1"
                       onClick={() => void closeStormMapGenerator(slot.id)}
+                      icon={<IconClose />}
                     >
-                      <IconClose size={16} />
-                      <span>Force Close</span>
-                    </Button>
+                      Force Close
+                    </IconButton>
                   )}
-                </td>
-              );
-            })}
-          </tr>
-        </tbody>
-      </Table>
+                </Card.Body>
+              </Card>
+            </Col>
+          );
+        })}
+      </Row>
     </>
   );
 }

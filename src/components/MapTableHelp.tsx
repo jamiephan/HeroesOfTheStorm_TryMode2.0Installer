@@ -8,7 +8,8 @@ export default function MapTableHelp() {
   return (
     <Alert
       variant="dark"
-      className="help-banner mb-3"
+      className="mb-3"
+      closeVariant="white"
       dismissible
       onClose={() =>
         void updateSettings({
@@ -30,7 +31,10 @@ export default function MapTableHelp() {
       </p>
       <p>
         Select the map you would like to download and install (Maps marked with{' '}
-        <Badge bg="secondary">AI</Badge> will populate with AI players).
+        <Badge bg="light" text="dark">
+          AI
+        </Badge>{' '}
+        will populate with AI players).
       </p>
       <ul>
         {state.mapSlots.map((slot) => (
@@ -48,8 +52,8 @@ export default function MapTableHelp() {
         ))}
       </ul>
       <p className="mb-0">
-        You can also click &quot;Run&quot; to run a map directly without overriding the local maps
-        above. However there may be some issues such as talents not loading.
+        You can also click &quot;Run&quot; to run a map directly without replacing your installed
+        maps. However, there may be some issues such as talents not loading.
       </p>
     </Alert>
   );

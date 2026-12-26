@@ -6,15 +6,15 @@ import type { MapSlot, OnlineMap, TryModeCatalog } from '../types';
 import { filterOnlineMaps, formatRelativeTime } from '../utils/maps';
 import MapTableHelp from './MapTableHelp';
 import ExternalLink from './shared/ExternalLink';
+import IconButton from './shared/IconButton';
 import { IconDownload, IconFileUp, IconPlay, IconRefresh } from './shared/Icons';
 
-const FIXED_POPPER_CONFIG = { strategy: 'fixed' as const };
 const FILTER_DEBOUNCE_MS = 300;
 
 export default function MapTable() {
   const {
     state,
-    confirmIfSlotInstalled,
+    confirmReplaceMap,
     updateSettings,
     installMapOnline,
     pickAndInstallMapFile,
@@ -85,21 +85,11 @@ export default function MapTable() {
   );
 
   const handleInstallOnline = (slot: MapSlot, map: OnlineMap) => {
-    confirmIfSlotInstalled(
-      slot.id,
-      `Confirm override custom ${slot.name}?`,
-      `Are you sure you want to override the custom installed ${slot.name}?`,
-      () => void installMapOnline(slot, map),
-    );
+    confirmReplaceMap(slot, map.prettyName, () => void installMapOnline(slot, map));
   };
 
   const handlePickLocalFile = (slot: MapSlot) => {
-    confirmIfSlotInstalled(
-      slot.id,
-      `Confirm override custom ${slot.name}?`,
-      `Are you sure you want to override the custom installed ${slot.name} with a local map file?`,
-      () => void pickAndInstallMapFile(slot),
-    );
+    confirmReplaceMap(slot, 'the file you choose next', () => void pickAndInstallMapFile(slot));
   };
 
   const totalColumns = 2 + state.mapSlots.length;
@@ -117,108 +107,54 @@ export default function MapTable() {
     content = (
       <div className="map-table-container py-3">
         <p className="text-danger mb-2">{errorMsg ?? 'Error loading map list.'}</p>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="d-inline-flex align-items-center gap-1"
-          onClick={() => void loadRelease()}
-        >
-          <IconRefresh size={16} />
-          <span>Retry</span>
-        </Button>
+        <IconButton variant="primary" onClick={() => void loadRelease()} icon={<IconRefresh />}>
+          Retry
+        </IconButton>
       </div>
     );
   } else {
     content = (
       <div className="map-table-container">
-        <Table bordered hover responsive className="align-middle mb-0">
+        <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+          <div className="d-flex align-items-center gap-2">
+            <Form.Label htmlFor="map-filter-input" className="mb-0 text-nowrap small">
+              Filter:
+            </Form.Label>
+            <Form.Control
+              id="map-filter-input"
+              type="text"
+              size="sm"
+              className="w-auto"
+              placeholder="Alterac Pass"
+              aria-label="Filter maps"
+              value={filterText}
+              onChange={(e) => handleFilterChange(e.target.value)}
+              onBlur={handleFilterBlur}
+            />
+          </div>
+          <div className="d-flex flex-wrap gap-2">
+            <Dropdown className="d-flex">
+              <Dropdown.Toggle
+                variant="primary"
+                size="sm"
+                id="install-local-map-dropdown"
+                className="d-inline-flex align-items-center gap-1"
+              >
+                <IconFileUp size={16} />
+                <span>Install Local Map File</span>
+              </Dropdown.Toggle>
+              <Dropdown.Menu>
+                {state.mapSlots.map((slot) => (
+                  <Dropdown.Item key={slot.id} onClick={() => handlePickLocalFile(slot)}>
+                    {slot.name}
+                  </Dropdown.Item>
+                ))}
+              </Dropdown.Menu>
+            </Dropdown>
+          </div>
+        </div>
+        <Table hover responsive className="align-middle mb-0">
           <thead>
-            <tr>
-              <th colSpan={totalColumns}>
-                <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                  <div className="d-flex align-items-center gap-2">
-                    <Form.Label
-                      htmlFor="map-filter-input"
-                      className="mb-0 fw-normal text-nowrap small"
-                    >
-                      Filter:
-                    </Form.Label>
-                    <Form.Control
-                      id="map-filter-input"
-                      type="text"
-                      size="sm"
-                      className="map-table-filter"
-                      placeholder="Alterac Pass"
-                      aria-label="Filter maps"
-                      value={filterText}
-                      onChange={(e) => handleFilterChange(e.target.value)}
-                      onBlur={handleFilterBlur}
-                    />
-                  </div>
-                  <div className="d-flex align-items-center flex-wrap gap-2">
-                    <Dropdown>
-                      <Dropdown.Toggle
-                        variant="secondary"
-                        size="sm"
-                        id="install-local-map-dropdown"
-                        className="d-inline-flex align-items-center gap-1"
-                      >
-                        <IconFileUp size={16} />
-                        <span>Install Local Map File</span>
-                      </Dropdown.Toggle>
-                      <Dropdown.Menu
-                        popperConfig={FIXED_POPPER_CONFIG}
-                        style={{ position: 'fixed' }}
-                      >
-                        {state.mapSlots.map((slot) => (
-                          <Dropdown.Item key={slot.id} onClick={() => handlePickLocalFile(slot)}>
-                            {slot.name}
-                          </Dropdown.Item>
-                        ))}
-                      </Dropdown.Menu>
-                    </Dropdown>
-                    <Button
-                      variant="outline-light"
-                      size="sm"
-                      disabled={isLoading}
-                      className="d-inline-flex align-items-center gap-1"
-                      onClick={() => void loadRelease()}
-                    >
-                      <span className="icon-swap" aria-hidden={!isLoading}>
-                        <span
-                          className={`icon-swap-item ${!isLoading ? 'icon-swap-item-active' : ''}`}
-                        >
-                          <IconRefresh size={16} />
-                        </span>
-                        <span
-                          className={`icon-swap-item ${isLoading ? 'icon-swap-item-active' : ''}`}
-                        >
-                          <Spinner
-                            animation="border"
-                            size="sm"
-                            role={isLoading ? 'status' : undefined}
-                          />
-                        </span>
-                      </span>
-                      <span className="btn-label-swap">
-                        <span
-                          className={isLoading ? 'btn-label-swap-hidden' : undefined}
-                          aria-hidden={isLoading}
-                        >
-                          Refresh
-                        </span>
-                        <span
-                          className={!isLoading ? 'btn-label-swap-hidden' : undefined}
-                          aria-hidden={!isLoading}
-                        >
-                          Refreshing...
-                        </span>
-                      </span>
-                    </Button>
-                  </div>
-                </div>
-              </th>
-            </tr>
             <tr>
               <th>Map Name</th>
               <th className="text-center">Run Directly</th>
@@ -243,34 +179,30 @@ export default function MapTable() {
                     <td>
                       <span>{map.displayName}</span>
                       {map.isAi && (
-                        <Badge bg="secondary" className="ms-2">
+                        <Badge bg="light" text="dark" className="ms-2">
                           AI
                         </Badge>
                       )}
                     </td>
                     <td className="text-center text-nowrap">
-                      <Button
+                      <IconButton
                         variant="secondary"
-                        size="sm"
-                        className="d-inline-flex align-items-center gap-1"
                         onClick={() => void launchOnlineMap(map)}
+                        icon={<IconPlay />}
                       >
-                        <IconPlay size={16} />
-                        <span>Run</span>
-                      </Button>
+                        Run
+                      </IconButton>
                     </td>
                     {state.mapSlots.map((slot) => (
                       <td key={`${slot.id}-${map.assetName}`} className="text-center text-nowrap">
-                        <Button
+                        <IconButton
                           variant="primary"
-                          size="sm"
-                          className="d-inline-flex align-items-center gap-1"
                           disabled={state.installingMap !== null}
                           onClick={() => handleInstallOnline(slot, map)}
+                          icon={<IconDownload />}
                         >
-                          <IconDownload size={16} />
-                          <span>Install</span>
-                        </Button>
+                          Install
+                        </IconButton>
                       </td>
                     ))}
                   </tr>
@@ -290,17 +222,36 @@ export default function MapTable() {
     <>
       <div className="d-flex align-items-baseline justify-content-between flex-wrap gap-2 mb-3">
         <h2 className="h4 mb-0">Download / Install</h2>
-        {release && releaseTitle && (
-          <div className="release-meta">
-            <span>Latest release:</span>
-            <ExternalLink href={release.releaseUrl}>{releaseTitle}</ExternalLink>
-            {relativeTime && (
+        {release && (
+          <div className="d-flex flex-wrap align-items-center gap-1 small text-body-secondary">
+            {releaseTitle && (
               <>
-                <span className="release-meta-sep" aria-hidden="true">
-                  ·
-                </span>
-                <span>{relativeTime}</span>
+                <span>Latest release:</span>
+                <ExternalLink href={release.releaseUrl}>{releaseTitle}</ExternalLink>
+                {relativeTime && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{relativeTime}</span>
+                  </>
+                )}
               </>
+            )}
+            {!errorMsg && (
+              <Button
+                variant="link"
+                size="sm"
+                aria-label="Refresh"
+                title="Refresh"
+                disabled={isLoading}
+                className="d-inline-flex align-items-center p-1"
+                onClick={() => void loadRelease()}
+              >
+                {isLoading ? (
+                  <Spinner animation="border" size="sm" role="status" />
+                ) : (
+                  <IconRefresh />
+                )}
+              </Button>
             )}
           </div>
         )}

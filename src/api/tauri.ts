@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import type {
   ActionResult,
   AppSettings,
@@ -39,6 +40,7 @@ export const tauriApi = {
   checkAppUpdate: () => invoke<UpdateCheckResult>('check_app_update'),
   installAppUpdate: () => invoke<void>('install_app_update'),
   closeApp: () => invoke<void>('close_app'),
+  minimizeWindow: () => getCurrentWindow().minimize(),
 
   onSettingsUpdated: (handler: (settings: AppSettings) => void): Promise<UnlistenFn> =>
     listen<AppSettings>('settings-updated', (event) => handler(event.payload)),

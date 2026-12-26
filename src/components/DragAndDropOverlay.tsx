@@ -1,6 +1,6 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Badge } from 'react-bootstrap';
+import { Badge, Col, Container, Row } from 'react-bootstrap';
 import { tauriApi } from '../api/tauri';
 import { useGlobalContext } from '../context/GlobalContext';
 import type { MapSlot } from '../types';
@@ -12,8 +12,7 @@ interface DragAndDropOverlayProps {
 }
 
 export default function DragAndDropOverlay({ enabled, children }: DragAndDropOverlayProps) {
-  const { state, slots, showDialog, confirmIfSlotInstalled, installMapFromFile } =
-    useGlobalContext();
+  const { state, slots, showDialog, confirmReplaceMap, installMapFromFile } = useGlobalContext();
   const [isDragActive, setIsDragActive] = useState(false);
   const [hoveredSlotId, setHoveredSlotId] = useState<string | null>(null);
   const slotRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -52,16 +51,9 @@ export default function DragAndDropOverlay({ enabled, children }: DragAndDropOve
       }
 
       const fileName = extractFileName(filePath);
-      confirmIfSlotInstalled(
-        slot.id,
-        `Override ${fileName} to ${slot.name}?`,
-        `Are you sure you want to install ${fileName} to ${slot.name}? This will override the existing installed custom map.`,
-        () => {
-          void installMapFromFile(slot, filePath);
-        },
-      );
+      confirmReplaceMap(slot, fileName, () => void installMapFromFile(slot, filePath));
     },
-    [confirmIfSlotInstalled, installMapFromFile, showDialog],
+    [confirmReplaceMap, installMapFromFile, showDialog],
   );
 
   const mapSlotsRef = useRef(state.mapSlots);
@@ -129,34 +121,35 @@ export default function DragAndDropOverlay({ enabled, children }: DragAndDropOve
   return (
     <div>
       <div
-        className={`overlay ${isDragActive ? 'overlay-visible' : ''}`}
+        className={`drop-overlay fade position-fixed top-0 start-0 w-100 h-100 bg-body d-flex align-items-center ${
+          isDragActive ? 'show' : 'pe-none'
+        }`}
         aria-hidden={!isDragActive}
       >
-        <div className="overlay-content">
-          <h2 className="h3 mb-0">Drop and install your custom map below:</h2>
-          <div className="wrapper">
+        <Container className="text-center">
+          <h2 className="h3 mb-4">Drop and install your custom map below:</h2>
+          <Row xs={2} className="g-3">
             {slots.map((slot) => (
-              <div
-                key={slot.id}
-                ref={(el) => {
-                  slotRefs.current[slot.id] = el;
-                }}
-                className={`draggable-items ${
-                  hoveredSlotId === slot.id ? 'draggable-items-hover' : ''
-                }`}
-              >
-                <div className="h5 mb-0 d-inline-flex align-items-center gap-2">
+              <Col key={slot.id}>
+                <div
+                  ref={(el) => {
+                    slotRefs.current[slot.id] = el;
+                  }}
+                  className={`drop-target h5 mb-0 p-3 d-flex align-items-center justify-content-center gap-2 border border-2 border-primary rounded-3 ${
+                    hoveredSlotId === slot.id ? 'bg-primary text-white' : ''
+                  }`}
+                >
                   <span>{slot.name}</span>
                   {slot.installed && (
                     <Badge bg="warning" text="dark">
-                      Override
+                      Replace
                     </Badge>
                   )}
                 </div>
-              </div>
+              </Col>
             ))}
-          </div>
-        </div>
+          </Row>
+        </Container>
       </div>
       {children}
     </div>

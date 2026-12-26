@@ -7,7 +7,6 @@ const sampleSettings: AppSettings = {
   heroesPath: 'C:\\Games\\Heroes of the Storm',
   heroesPathSource: 'productDb',
   showStormMapGenerator: false,
-  showMoreSettings: false,
   skipHeroesPathCheck: false,
   showStormMapGeneratorDescription: true,
   showMapInstallDescription: true,
@@ -48,17 +47,33 @@ describe('globalReducer', () => {
       payload: {
         title: 'Confirm',
         message: 'Proceed?',
-        withYesNo: true,
+        confirmLabel: 'Delete',
         callback: cb,
       },
     });
     expect(shown.dialog.show).toBe(true);
-    expect(shown.dialog.withYesNo).toBe(true);
+    expect(shown.dialog.confirmLabel).toBe('Delete');
     expect(shown.dialog.callback).toBe(cb);
 
     const hidden = globalReducer(shown, { type: 'HIDE_DIALOG' });
     expect(hidden.dialog.show).toBe(false);
     expect(hidden.dialog.callback).toBeUndefined();
+    // Content stays in place for the fade-out.
+    expect(hidden.dialog.title).toBe('Confirm');
+    expect(hidden.dialog.confirmLabel).toBe('Delete');
+  });
+
+  it('adds toasts and dismisses only the given one', () => {
+    const first = globalReducer(initialGlobalState, {
+      type: 'SHOW_TOAST',
+      toast: { id: 1, title: 'A', message: 'a' },
+    });
+    const both = globalReducer(first, {
+      type: 'SHOW_TOAST',
+      toast: { id: 2, title: 'B', message: 'b' },
+    });
+    const next = globalReducer(both, { type: 'DISMISS_TOAST', id: 1 });
+    expect(next.toasts.map((toast) => toast.id)).toEqual([2]);
   });
 
   it('ignores settings snapshots older than the one shown', () => {

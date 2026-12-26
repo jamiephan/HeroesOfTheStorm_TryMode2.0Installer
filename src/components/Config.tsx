@@ -1,8 +1,8 @@
-import { Button, Form } from 'react-bootstrap';
+import { Button, Form, InputGroup, ListGroup } from 'react-bootstrap';
 import { useGlobalContext } from '../context/GlobalContext';
 import type { BooleanSettingKey } from '../types';
+import IconButton from './shared/IconButton';
 import { IconFolderOpen, IconLaunch, IconRefresh } from './shared/Icons';
-import OpenFolderButton from './shared/OpenFolderButton';
 
 interface PreferenceItem {
   key: BooleanSettingKey;
@@ -19,7 +19,7 @@ const PREFERENCE_ITEMS: PreferenceItem[] = [
   {
     key: 'showConfirmDeletedMap',
     title: 'Confirm map changes',
-    description: 'Ask before deleting or overwriting installed maps.',
+    description: 'Ask before deleting or replacing installed maps.',
   },
   {
     key: 'showMapInstallDescription',
@@ -39,77 +39,79 @@ const PREFERENCE_ITEMS: PreferenceItem[] = [
 ];
 
 export default function Config() {
-  const { state, updateSettings, pickHeroesFolder, redetectHeroesPath } = useGlobalContext();
+  const { state, updateSettings, pickHeroesFolder, redetectHeroesPath, openFolder } =
+    useGlobalContext();
   const settings = state.settings;
+  const heroesPath = settings?.heroesPath;
 
   return (
     <>
-      <section className="settings-section" aria-labelledby="settings-game-folder-heading">
-        <h6 id="settings-game-folder-heading" className="settings-section-title">
+      <section className="mb-4" aria-labelledby="settings-game-folder-heading">
+        <h6 id="settings-game-folder-heading" className="small text-uppercase text-body-secondary">
           Heroes of the Storm
         </h6>
 
-        <div className="mb-2">
-          <span className="fw-medium">Installation Folder</span>
-        </div>
-
-        <div
-          className={`settings-path-box mb-2 ${
-            settings?.heroesPath ? '' : 'text-body-secondary fst-italic'
-          }`.trim()}
-        >
-          {settings?.heroesPath ?? 'Not configured'}
-        </div>
-
-        <div className="d-flex flex-wrap gap-2">
-          <Button
-            variant="light"
-            size="sm"
-            className="d-inline-flex align-items-center gap-1"
-            onClick={() => void pickHeroesFolder()}
-          >
-            <IconFolderOpen size={16} />
-            <span>Browse</span>
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            className="d-inline-flex align-items-center gap-1"
-            disabled={state.isRedetectingHeroesPath}
-            onClick={() => void redetectHeroesPath()}
-          >
-            <IconRefresh size={16} />
-            <span>Auto-Detect</span>
-          </Button>
-          {settings?.heroesPath && (
-            <OpenFolderButton
-              variant="outline-light"
-              size="sm"
-              className="d-inline-flex align-items-center gap-1"
-              path={settings.heroesPath}
+        <Form.Group controlId="settings-heroes-path">
+          <div className="d-flex align-items-center justify-content-between mb-2">
+            <Form.Label className="mb-0">Installation Folder</Form.Label>
+            <IconButton
+              variant="link"
+              className="p-0"
+              disabled={state.isRedetectingHeroesPath}
+              onClick={() => void redetectHeroesPath()}
+              icon={<IconRefresh />}
             >
-              <IconLaunch size={16} />
-              <span>Open Folder</span>
-            </OpenFolderButton>
-          )}
-        </div>
+              Auto-Detect
+            </IconButton>
+          </div>
+          <InputGroup>
+            <Form.Control
+              readOnly
+              value={heroesPath ?? 'Not configured'}
+              title={heroesPath ?? undefined}
+            />
+            <Button
+              variant="primary"
+              aria-label="Browse"
+              title="Browse"
+              className="d-inline-flex align-items-center"
+              onClick={() => void pickHeroesFolder()}
+            >
+              <IconFolderOpen />
+            </Button>
+            {heroesPath && (
+              <Button
+                variant="primary"
+                aria-label="Open Folder"
+                title="Open Folder"
+                className="d-inline-flex align-items-center border-start border-1 border-dark"
+                onClick={() => void openFolder(heroesPath)}
+              >
+                <IconLaunch />
+              </Button>
+            )}
+          </InputGroup>
+        </Form.Group>
       </section>
 
-      <section className="settings-section" aria-labelledby="settings-preferences-heading">
-        <h6 id="settings-preferences-heading" className="settings-section-title">
+      <section aria-labelledby="settings-preferences-heading">
+        <h6 id="settings-preferences-heading" className="small text-uppercase text-body-secondary">
           Preferences
         </h6>
 
-        <div className="settings-list">
+        <ListGroup variant="flush">
           {PREFERENCE_ITEMS.map((item) => {
             const checked = Boolean(settings?.[item.key]);
             const inputId = `setting-switch-${item.key}`;
 
             return (
-              <div key={item.key} className="settings-row">
-                <label htmlFor={inputId} className="settings-row-label">
-                  <span className="settings-row-title">{item.title}</span>
-                  <span className="settings-row-description">{item.description}</span>
+              <ListGroup.Item
+                key={item.key}
+                className="d-flex align-items-center justify-content-between gap-3 px-0 bg-transparent"
+              >
+                <label htmlFor={inputId} className="flex-grow-1">
+                  <span className="d-block">{item.title}</span>
+                  <span className="d-block small text-body-secondary">{item.description}</span>
                 </label>
                 <Form.Check
                   type="switch"
@@ -122,10 +124,10 @@ export default function Config() {
                     void updateSettings({ [item.key]: !checked });
                   }}
                 />
-              </div>
+              </ListGroup.Item>
             );
           })}
-        </div>
+        </ListGroup>
       </section>
     </>
   );

@@ -26,7 +26,6 @@ pub struct Preferences {
     pub heroes_path: Option<String>,
     pub heroes_path_source: Option<DetectionSource>,
     pub show_storm_map_generator: bool,
-    pub show_more_settings: bool,
     pub skip_heroes_path_check: bool,
     pub show_storm_map_generator_description: bool,
     pub show_map_install_description: bool,
@@ -40,7 +39,6 @@ impl Default for Preferences {
             heroes_path: None,
             heroes_path_source: None,
             show_storm_map_generator: true,
-            show_more_settings: false,
             skip_heroes_path_check: false,
             show_storm_map_generator_description: true,
             show_map_install_description: true,
@@ -68,7 +66,6 @@ pub struct AppSettings {
 #[serde(rename_all = "camelCase")]
 pub struct SettingsPatch {
     pub show_storm_map_generator: Option<bool>,
-    pub show_more_settings: Option<bool>,
     pub skip_heroes_path_check: Option<bool>,
     pub show_storm_map_generator_description: Option<bool>,
     pub show_map_install_description: Option<bool>,
@@ -87,7 +84,6 @@ impl SettingsPatch {
             &mut prefs.show_storm_map_generator,
             self.show_storm_map_generator,
         );
-        set(&mut prefs.show_more_settings, self.show_more_settings);
         set(
             &mut prefs.skip_heroes_path_check,
             self.skip_heroes_path_check,
@@ -124,7 +120,7 @@ impl SettingsDraft {
         let selected_str = selected.to_string_lossy().to_string();
         if !self.preferences.skip_heroes_path_check && !validate_heroes_path(selected) {
             return Err(format!(
-                "\"{selected_str}\" is not a valid Heroes of the Storm installation folder. Please select another folder. If you believe this is the correct folder, please set \"skipHeroesPathCheck\" to \"true\"."
+                "\"{selected_str}\" is not a valid Heroes of the Storm installation folder. Please select another folder. If you believe this is the correct folder, turn on \"Skip folder validation\" in Settings."
             ));
         }
         self.preferences.heroes_path = Some(selected_str);
@@ -460,7 +456,7 @@ mod tests {
         let ((), snapshot) = store
             .update(|d| {
                 SettingsPatch {
-                    show_more_settings: Some(true),
+                    show_confirm_deleted_map: Some(false),
                     map_filter_text: Some("Try".into()),
                     ..Default::default()
                 }
@@ -469,7 +465,7 @@ mod tests {
             })
             .unwrap();
 
-        assert!(snapshot.preferences.show_more_settings);
+        assert!(!snapshot.preferences.show_confirm_deleted_map);
         assert_eq!(snapshot.revision, initial + 1);
         assert_eq!(fx.listener.events(), vec![snapshot]);
         assert_eq!(read_settings_file(&fx.config_dir())["mapFilterText"], "Try");
@@ -553,7 +549,7 @@ mod tests {
 
         let err = store
             .update(|d| {
-                d.preferences.show_more_settings = true;
+                d.preferences.show_confirm_deleted_map = false;
                 d.select_heroes_folder(&not_heroes)
             })
             .unwrap_err();
@@ -573,7 +569,7 @@ mod tests {
         let before = store.snapshot().unwrap();
 
         let result = store.update(|d| {
-            d.preferences.show_more_settings = true;
+            d.preferences.show_confirm_deleted_map = false;
             Ok(())
         });
 
