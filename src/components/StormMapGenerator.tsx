@@ -43,13 +43,13 @@ export default function StormMapGenerator() {
           </p>
         </Alert>
       )}
-      <Row xs={2} md={4} className="g-3">
+      <Row xs={2} lg={4} className="g-3">
         {slots.map((slot) => {
           return (
             <Col key={slot.id}>
-              <Card border="primary" className="h-100 text-center">
-                <Card.Body>
-                  <Card.Title as="h3" className="h6">
+              <Card border="primary" className="h-100">
+                <Card.Body className="d-flex flex-lg-column align-items-center justify-content-between gap-2">
+                  <Card.Title as="h3" className="h6 mb-0">
                     {slot.name}
                   </Card.Title>
                   {!slot.generatorOpen ? (
