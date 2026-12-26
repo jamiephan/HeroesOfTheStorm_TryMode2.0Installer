@@ -1,5 +1,28 @@
 # Changelog
 
+## [2.5.0](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/compare/v2.4.0...v2.5.0) (2026-12-26)
+
+
+### Features
+
+* add a language setting with all 12 Heroes of the Storm languages ([df25938](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/df25938062abf8d77f9625ba4f00aba9d652e8bc))
+* add a Minimize button and keep the title bar usable while a dialog is open ([df25938](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/df25938062abf8d77f9625ba4f00aba9d652e8bc))
+* add fuzzy map search that handles typos, initials and words in any order ([df25938](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/df25938062abf8d77f9625ba4f00aba9d652e8bc))
+* combine installed maps and the Storm Map Generator into Single Player Maps ([df25938](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/df25938062abf8d77f9625ba4f00aba9d652e8bc))
+* focus the existing window when the app is launched twice ([df25938](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/df25938062abf8d77f9625ba4f00aba9d652e8bc))
+* redesign map management and align UI with Bootstrap ([#32](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/issues/32)) ([df25938](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/df25938062abf8d77f9625ba4f00aba9d652e8bc))
+* replace the tips sections with tooltips and remove their settings ([df25938](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/df25938062abf8d77f9625ba4f00aba9d652e8bc))
+* show custom and official map status as badges ([df25938](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/df25938062abf8d77f9625ba4f00aba9d652e8bc))
+* show success messages as toasts and format release notes ([df25938](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/df25938062abf8d77f9625ba4f00aba9d652e8bc))
+* simplify the map download list with one Install menu per map ([df25938](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/df25938062abf8d77f9625ba4f00aba9d652e8bc))
+
+
+### Bug Fixes
+
+* find maps when the search includes an apostrophe ([df25938](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/df25938062abf8d77f9625ba4f00aba9d652e8bc))
+* make primary buttons and text in dialogs and alerts readable ([df25938](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/df25938062abf8d77f9625ba4f00aba9d652e8bc))
+* make the Browse and Open Folder buttons easy to tell apart ([df25938](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/df25938062abf8d77f9625ba4f00aba9d652e8bc))
+
 ## [2.4.0](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/compare/v2.3.0...v2.4.0) (2026-12-19)
 
 
