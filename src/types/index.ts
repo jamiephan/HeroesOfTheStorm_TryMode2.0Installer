@@ -13,7 +13,6 @@ export interface AppSettings {
   heroesPathSource: DetectionSource | null;
   showStormMapGenerator: boolean;
   skipHeroesPathCheck: boolean;
-  showMapInstallDescription: boolean;
   showConfirmDeletedMap: boolean;
   installedMaps: string[];
   activeStormMapGeneratorWindows: string[];
@@ -26,13 +25,11 @@ export interface AppSettings {
 export type BooleanSettingKey =
   | 'showStormMapGenerator'
   | 'skipHeroesPathCheck'
-  | 'showMapInstallDescription'
   | 'showConfirmDeletedMap';
 
 export interface SettingsPatch {
   showStormMapGenerator?: boolean;
   skipHeroesPathCheck?: boolean;
-  showMapInstallDescription?: boolean;
   showConfirmDeletedMap?: boolean;
   mapFilterText?: string;
 }

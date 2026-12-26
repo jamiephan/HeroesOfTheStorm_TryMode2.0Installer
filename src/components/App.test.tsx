@@ -72,7 +72,6 @@ function createSettings(overrides: Partial<AppSettings> = {}): AppSettings {
     heroesPathSource: 'productDb',
     showStormMapGenerator: true,
     skipHeroesPathCheck: false,
-    showMapInstallDescription: true,
     showConfirmDeletedMap: true,
     installedMaps: ['trymode'],
     activeStormMapGeneratorWindows: [],

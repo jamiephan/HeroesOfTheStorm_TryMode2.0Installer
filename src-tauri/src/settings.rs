@@ -27,7 +27,6 @@ pub struct Preferences {
     pub heroes_path_source: Option<DetectionSource>,
     pub show_storm_map_generator: bool,
     pub skip_heroes_path_check: bool,
-    pub show_map_install_description: bool,
     pub show_confirm_deleted_map: bool,
     pub map_filter_text: String,
 }
@@ -39,7 +38,6 @@ impl Default for Preferences {
             heroes_path_source: None,
             show_storm_map_generator: true,
             skip_heroes_path_check: false,
-            show_map_install_description: true,
             show_confirm_deleted_map: true,
             map_filter_text: String::new(),
         }
@@ -65,7 +63,6 @@ pub struct AppSettings {
 pub struct SettingsPatch {
     pub show_storm_map_generator: Option<bool>,
     pub skip_heroes_path_check: Option<bool>,
-    pub show_map_install_description: Option<bool>,
     pub show_confirm_deleted_map: Option<bool>,
     pub map_filter_text: Option<String>,
 }
@@ -84,10 +81,6 @@ impl SettingsPatch {
         set(
             &mut prefs.skip_heroes_path_check,
             self.skip_heroes_path_check,
-        );
-        set(
-            &mut prefs.show_map_install_description,
-            self.show_map_install_description,
         );
         set(
             &mut prefs.show_confirm_deleted_map,

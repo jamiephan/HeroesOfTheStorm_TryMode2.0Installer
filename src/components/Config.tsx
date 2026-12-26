@@ -22,11 +22,6 @@ const PREFERENCE_ITEMS: PreferenceItem[] = [
     description: 'Ask before deleting or replacing installed maps.',
   },
   {
-    key: 'showMapInstallDescription',
-    title: 'Drag and drop tip',
-    description: 'Show the tip above the list of maps to download.',
-  },
-  {
     key: 'skipHeroesPathCheck',
     title: 'Skip folder validation',
     description: 'Allow selecting any folder without checking game files.',

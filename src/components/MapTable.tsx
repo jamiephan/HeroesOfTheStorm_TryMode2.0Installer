@@ -13,7 +13,6 @@ import { tauriApi } from '../api/tauri';
 import { useGlobalContext } from '../context/GlobalContext';
 import type { MapSlot, OnlineMap, TryModeCatalog } from '../types';
 import { filterOnlineMaps, formatRelativeTime } from '../utils/maps';
-import MapTableHelp from './MapTableHelp';
 import ExternalLink from './shared/ExternalLink';
 import IconButton from './shared/IconButton';
 import { IconDownload, IconPlay, IconRefresh } from './shared/Icons';
@@ -248,7 +247,6 @@ export default function MapTable() {
           </div>
         )}
       </div>
-      {settings?.showMapInstallDescription && <MapTableHelp />}
       {content}
     </>
   );
