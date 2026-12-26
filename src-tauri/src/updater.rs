@@ -1,3 +1,4 @@
+use rust_i18n::t;
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
@@ -43,7 +44,7 @@ struct GitHubRelease {
 
 pub fn parse_semver(raw: &str) -> Result<Version, String> {
     let cleaned = raw.trim().trim_start_matches(['v', 'V']);
-    Version::parse(cleaned).map_err(|e| format!("Invalid semantic version '{raw}': {e}"))
+    Version::parse(cleaned).map_err(|e| t!("error.version", raw = raw, error = e).into_owned())
 }
 
 pub fn is_newer_version(current: &str, latest: &str) -> Result<bool, String> {
@@ -95,26 +96,23 @@ pub async fn check_via_github_releases(current_version: &str) -> Result<UpdateCh
             "HeroesOfTheStorm-TryMode2.0-Installer/{current_version}"
         ))
         .build()
-        .map_err(|e| format!("Failed to initialize HTTP client: {e}"))?;
+        .map_err(|e| t!("error.http_client", error = e).into_owned())?;
 
     let response = client
         .get(INSTALLER_RELEASE_API_URL)
         .header("Accept", "application/vnd.github+json")
         .send()
         .await
-        .map_err(|e| format!("Failed to reach GitHub Releases: {e}"))?;
+        .map_err(|e| t!("error.reach_github", error = e).into_owned())?;
 
     if !response.status().is_success() {
-        return Err(format!(
-            "GitHub Releases API returned HTTP {}.",
-            response.status()
-        ));
+        return Err(t!("error.github_status", status = response.status()).into_owned());
     }
 
     let release: GitHubRelease = response
         .json()
         .await
-        .map_err(|e| format!("Failed to parse GitHub Release metadata: {e}"))?;
+        .map_err(|e| t!("error.parse_release", error = e).into_owned())?;
 
     let latest_clean = release
         .tag_name
@@ -137,21 +135,19 @@ pub async fn check_via_github_releases(current_version: &str) -> Result<UpdateCh
 }
 
 pub async fn download_and_install_update(app: &AppHandle) -> Result<(), String> {
-    let pubkey = configured_pubkey().ok_or_else(|| {
-        "In-app auto-installation requires a signed release build. Please download the update from GitHub Releases.".to_string()
-    })?;
+    let pubkey = configured_pubkey().ok_or_else(|| t!("error.update_unsigned").into_owned())?;
 
     let updater = app
         .updater_builder()
         .pubkey(pubkey)
         .build()
-        .map_err(|e| format!("Failed to initialize updater: {e}"))?;
+        .map_err(|e| t!("error.init_updater", error = e).into_owned())?;
 
     let update = updater
         .check()
         .await
-        .map_err(|e| format!("Failed to check for updates: {e}"))?
-        .ok_or_else(|| "No update is currently available.".to_string())?;
+        .map_err(|e| t!("error.check_updates", error = e).into_owned())?
+        .ok_or_else(|| t!("error.no_update").into_owned())?;
 
     let app_progress = app.clone();
     let app_finish = app.clone();
@@ -182,7 +178,7 @@ pub async fn download_and_install_update(app: &AppHandle) -> Result<(), String> 
             },
         )
         .await
-        .map_err(|e| format!("Failed to install update: {e}"))?;
+        .map_err(|e| t!("error.install_update", error = e).into_owned())?;
 
     app.restart();
 }

@@ -1,13 +1,39 @@
-import type { AppSettings, DetectionSource, MapSlot, OnlineMap, SlotView } from '../types';
+import Fuse from 'fuse.js';
+import type { AppSettings, MapSlot, OnlineMap, SlotView } from '../types';
 
+/** Lowercase words without punctuation, which also removes Fuse's search operators. */
+function toSearchText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+/** Searchable name followed by its initials, e.g. `battlefield of eternity boe`. */
+function toSearchableName(map: OnlineMap): string {
+  const initials = toSearchText(map.displayName)
+    .split(' ')
+    .map((word) => word.charAt(0))
+    .join('');
+  return `${toSearchText(map.prettyName)} ${initials}`;
+}
+
+/** Maps matching every word of the search, in any order and allowing typos, best match first. */
 export function filterOnlineMaps(maps: OnlineMap[], filterText: string): OnlineMap[] {
-  const normalizedQuery = filterText.toLowerCase().replace(/[. ()]/g, '');
-  if (!normalizedQuery) {
+  const query = toSearchText(filterText);
+  if (!query) {
     return maps;
   }
-  return maps.filter((map) =>
-    map.assetName.toLowerCase().replace(/[.]/g, '').includes(normalizedQuery),
-  );
+  const fuse = new Fuse(maps, {
+    keys: [{ name: 'name', getFn: toSearchableName }],
+    // Higher values start matching unrelated maps, such as Volskaya Foundry for "bay".
+    threshold: 0.3,
+    ignoreLocation: true,
+    // Matches each word separately.
+    useExtendedSearch: true,
+  });
+  return fuse.search(query).map(({ item }) => item);
 }
 
 const RELATIVE_TIME_UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
@@ -21,6 +47,7 @@ const RELATIVE_TIME_UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
 
 export function formatRelativeTime(
   isoDate: string | null | undefined,
+  locale: string,
   now: Date = new Date(),
 ): string {
   if (!isoDate) {
@@ -31,7 +58,7 @@ export function formatRelativeTime(
     return '';
   }
   const diff = parsed.getTime() - now.getTime();
-  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
 
   for (const [unit, ms] of RELATIVE_TIME_UNITS) {
     if (Math.abs(diff) >= ms || unit === 'second') {
@@ -39,23 +66,6 @@ export function formatRelativeTime(
     }
   }
   return '';
-}
-
-export function formatDetectionSource(source: DetectionSource | null): string | null {
-  switch (source) {
-    case 'agentApi':
-      return 'Battle.net Agent API';
-    case 'productDb':
-      return 'Battle.net product.db';
-    case 'windowsRegistry':
-      return 'Windows Registry';
-    case 'battleNetConfig':
-      return 'Battle.net Config';
-    case 'defaultPath':
-      return 'Default Folder';
-    default:
-      return null;
-  }
 }
 
 export function extractFileName(filePath: string): string {

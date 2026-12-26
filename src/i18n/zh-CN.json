@@ -1,0 +1,132 @@
+{
+  "common": {
+    "close": "关闭",
+    "cancel": "取消",
+    "delete": "删除",
+    "run": "运行",
+    "browse": "浏览",
+    "autoDetect": "自动检测",
+    "map": "地图",
+    "actions": "操作",
+    "customMap": "自定义地图"
+  },
+  "nav": {
+    "minimize": "最小化",
+    "windowControls": "窗口控制"
+  },
+  "setup": {
+    "title": "未找到《风暴英雄》",
+    "message": "安装自定义地图前，请先在设置中指定《风暴英雄》的安装文件夹。",
+    "openSettings": "打开设置"
+  },
+  "settings": {
+    "title": "设置",
+    "game": "风暴英雄",
+    "installationFolder": "安装文件夹",
+    "notConfigured": "未设置",
+    "openFolder": "打开文件夹",
+    "preferences": "偏好设置",
+    "language": {
+      "title": "语言",
+      "description": "安装器使用的语言。"
+    },
+    "showStormMapGenerator": {
+      "title": "Storm Map Generator",
+      "description": "在每张地图的“管理”菜单中显示生成器。"
+    },
+    "showConfirmDeletedMap": {
+      "title": "确认地图更改",
+      "description": "删除或替换已安装的地图前先询问。"
+    },
+    "skipHeroesPathCheck": {
+      "title": "跳过文件夹验证",
+      "description": "允许选择任意文件夹，不检查游戏文件。"
+    },
+    "sourceCode": "源代码"
+  },
+  "slots": {
+    "title": "单人地图",
+    "about": "关于{{name}}",
+    "launchVia": "游戏内启动路径：<b>{{path}}</b>",
+    "officialMap": "官方地图",
+    "generatorOpen": "生成器已打开",
+    "manage": "管理",
+    "manageSlot": "管理{{name}}",
+    "installLocal": "安装本地地图文件",
+    "closeGenerator": "关闭 Storm Map Generator",
+    "openGenerator": "使用 Storm Map Generator 创建",
+    "generatorTip": "创建你自己的地图版本，完成后会自动安装。",
+    "locate": "在文件夹中显示"
+  },
+  "catalog": {
+    "title": "下载地图",
+    "loading": "正在加载 Try Mode 2.0 地图列表...",
+    "loadFailed": "无法加载 Try Mode 2.0 地图列表。",
+    "retry": "重试",
+    "search": "搜索地图",
+    "noMatches": "没有与“{{query}}”匹配的地图。",
+    "latestRelease": "最新版本：",
+    "refresh": "刷新",
+    "aiPlayers": "电脑玩家",
+    "runMap": "运行 {{name}}",
+    "runTip": "无需安装即可游玩。天赋等部分内容可能无法加载。",
+    "install": "安装",
+    "installMap": "安装 {{name}}",
+    "installTo": "安装到"
+  },
+  "drop": {
+    "title": "将自定义地图拖放到下方进行安装：",
+    "replace": "替换",
+    "invalidTitle": "无效文件",
+    "singleFile": "请每次只拖放一个 .stormmap 或 .sc2map 文件。",
+    "invalidFile": "拖放的文件无效。"
+  },
+  "update": {
+    "check": "检查更新",
+    "available": "有可用更新",
+    "checking": "正在 GitHub Releases 检查更新...",
+    "newVersion": "有新版本可用：<b>v{{latest}}</b>（当前：v{{current}}）。",
+    "upToDate": "已是最新版本！当前版本：v{{current}}。",
+    "installing": "正在安装更新并重新启动...",
+    "downloading": "正在下载更新...",
+    "tryAgain": "重试",
+    "downloadInstall": "下载并安装",
+    "openRelease": "打开 GitHub 发布页"
+  },
+  "installing": {
+    "title": "正在安装地图...",
+    "message": "正在下载 <b>{{map}}</b> 并安装到 <b>{{slot}}</b>。",
+    "wait": "请稍候..."
+  },
+  "replace": {
+    "title": "替换已安装的地图？",
+    "message": "{{slot}}已安装自定义地图，它将被替换为：{{replacement}}。",
+    "confirm": "替换",
+    "withChosenFile": "你接下来选择的文件",
+    "withGenerated": "你生成的地图"
+  },
+  "delete": {
+    "title": "删除已安装的地图？",
+    "message": "将删除{{slot}}中的自定义地图，并恢复官方地图。"
+  },
+  "detect": {
+    "title": "自动检测",
+    "searching": "正在查找《风暴英雄》的安装位置...",
+    "found": "已检测到《风暴英雄》",
+    "foundMessage": "{{details}}\n\n路径：{{path}}",
+    "notFound": "未找到《风暴英雄》",
+    "notFoundMessage": "{{details}}\n\n请使用“浏览”手动选择《风暴英雄》文件夹。"
+  },
+  "toast": {
+    "installed": "地图已安装",
+    "deleted": "地图已删除",
+    "dismiss": "关闭"
+  },
+  "error": {
+    "title": "错误",
+    "unexpected": "发生意外错误。",
+    "initialization": "初始化错误",
+    "installFailed": "安装失败",
+    "deleteFailed": "删除失败"
+  }
+}

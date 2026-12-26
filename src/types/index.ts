@@ -7,41 +7,44 @@ export type DetectionSource =
 
 export type Platform = 'windows' | 'macos' | 'linux';
 
+export type Language =
+  | 'de'
+  | 'en'
+  | 'es-ES'
+  | 'es-MX'
+  | 'fr'
+  | 'it'
+  | 'ko'
+  | 'pl'
+  | 'pt-BR'
+  | 'ru'
+  | 'zh-CN'
+  | 'zh-TW';
+
 export interface AppSettings {
   appName: string;
   heroesPath: string | null;
   heroesPathSource: DetectionSource | null;
   showStormMapGenerator: boolean;
-  showMoreSettings: boolean;
   skipHeroesPathCheck: boolean;
-  showStormMapGeneratorDescription: boolean;
-  showMapInstallDescription: boolean;
   showConfirmDeletedMap: boolean;
   installedMaps: string[];
   activeStormMapGeneratorWindows: string[];
   platform: Platform;
   mapFilterText: string;
+  language: Language;
   /** Increases with every backend change; older snapshots are discarded. */
   revision: number;
 }
 
 export type BooleanSettingKey =
   | 'showStormMapGenerator'
-  | 'showMoreSettings'
   | 'skipHeroesPathCheck'
-  | 'showStormMapGeneratorDescription'
-  | 'showMapInstallDescription'
   | 'showConfirmDeletedMap';
 
-export interface SettingsPatch {
-  showStormMapGenerator?: boolean;
-  showMoreSettings?: boolean;
-  skipHeroesPathCheck?: boolean;
-  showStormMapGeneratorDescription?: boolean;
-  showMapInstallDescription?: boolean;
-  showConfirmDeletedMap?: boolean;
-  mapFilterText?: string;
-}
+export type SettingsPatch = Partial<
+  Pick<AppSettings, BooleanSettingKey | 'mapFilterText' | 'language'>
+>;
 
 export interface MapSlotDescription {
   text: string;
@@ -113,11 +116,18 @@ export interface UpdateProgressEvent {
 
 export interface DialogState {
   show: boolean;
-  withYesNo: boolean;
+  /** Label of the confirm button. Set only when the dialog asks for confirmation. */
+  confirmLabel?: string;
   isLoading?: boolean;
   title: string;
   message: string;
   callback?: () => void;
+}
+
+export interface ToastMessage {
+  id: number;
+  title: string;
+  message: string;
 }
 
 export interface InstallingMapInfo {

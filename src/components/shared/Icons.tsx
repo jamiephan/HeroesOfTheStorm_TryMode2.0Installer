@@ -33,6 +33,14 @@ export function IconClose(props: IconProps) {
   );
 }
 
+export function IconMinimize(props: IconProps) {
+  return (
+    <SvgIcon {...props}>
+      <path d="M5 12h14" />
+    </SvgIcon>
+  );
+}
+
 export function IconLaunch(props: IconProps) {
   return (
     <SvgIcon {...props}>
@@ -85,6 +93,21 @@ export function IconRefresh(props: IconProps) {
       <path d="M21 3v5h-5" />
       <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
       <path d="M8 16H3v5" />
+    </SvgIcon>
+  );
+}
+
+export function IconWand(props: IconProps) {
+  return (
+    <SvgIcon {...props}>
+      <path d="m3 21 12-12" />
+      <path d="M15 4V2" />
+      <path d="M15 16v-2" />
+      <path d="M8 9h2" />
+      <path d="M20 9h2" />
+      <path d="m17.8 11.8 1.2 1.2" />
+      <path d="m17.8 6.2 1.2-1.2" />
+      <path d="m12.2 6.2-1.2-1.2" />
     </SvgIcon>
   );
 }

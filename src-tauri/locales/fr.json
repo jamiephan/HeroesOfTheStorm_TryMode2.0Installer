@@ -1,0 +1,109 @@
+{
+  "error": {
+    "unknown_slot": "Emplacement de carte inconnu : %{slot_id}",
+    "install_map": "Impossible d’installer le fichier de carte : %{error}",
+    "launch_game": "Impossible de lancer Heroes of the Storm : %{error}",
+    "file_unreadable": "Le fichier sélectionné n’existe pas ou ne peut pas être lu.",
+    "file_empty": "Le fichier sélectionné n’est pas valide ou est vide. Vérifiez qu’il n’est pas endommagé.",
+    "file_type": "Le fichier sélectionné n’est pas valide. Il doit s’agir d’un fichier .stormmap ou .sc2map.",
+    "map_not_in_release": "« %{asset_name} » ne fait pas partie de la dernière version de Try Mode 2.0.",
+    "fetch_catalog": "Impossible de récupérer la liste des versions de Try Mode 2.0 : %{error}",
+    "parse_catalog": "Impossible de lire les données de version de Try Mode 2.0 : %{error}",
+    "url_invalid": "URL de téléchargement de la carte non valide : %{error}",
+    "url_https": "L’URL de téléchargement de la carte doit utiliser HTTPS.",
+    "url_credentials": "L’URL de téléchargement de la carte ne doit pas contenir d’identifiants.",
+    "url_no_host": "Il manque le serveur dans l’URL de téléchargement de la carte.",
+    "url_host": "Le serveur de téléchargement « %{host} » n’est pas autorisé.",
+    "url_not_official": "L’URL de téléchargement de la carte doit pointer vers un fichier officiel de Try Mode 2.0.",
+    "http_client": "Impossible de créer le client HTTP : %{error}",
+    "download_too_large": "Le téléchargement de la carte dépasse la taille maximale autorisée de %{max_bytes} octets.",
+    "download_request": "Échec de la requête de téléchargement : %{error}",
+    "create_directory": "Impossible de créer le dossier de destination : %{error}",
+    "create_temp_map": "Impossible de créer le fichier de carte temporaire : %{error}",
+    "read_download": "Impossible de lire les données téléchargées de la carte : %{error}",
+    "write_map": "Impossible d’écrire le fichier de carte : %{error}",
+    "download_empty": "Le fichier de carte téléchargé est vide.",
+    "replace_map": "Impossible de remplacer le fichier de carte : %{error}",
+    "url_scheme": "Seules les URL HTTP(S) peuvent être ouvertes en externe.",
+    "folder_path": "Chemin de dossier non valide.",
+    "folder_dialog": "La sélection du dossier a été interrompue.",
+    "invalid_path": "Le chemin sélectionné n’est pas valide : %{error}",
+    "file_dialog": "La sélection du fichier a été interrompue.",
+    "locate_file": "Impossible d’afficher le fichier dans l’explorateur : %{error}",
+    "open_folder": "Impossible d’ouvrir le dossier : %{error}",
+    "open_url": "Impossible d’ouvrir l’URL : %{error}",
+    "open_generator": "Impossible d’ouvrir la fenêtre de Storm Map Generator : %{error}",
+    "close_generator": "Impossible de fermer la fenêtre de Storm Map Generator : %{error}",
+    "heroes_path_missing": "Le chemin de Heroes of the Storm n’est pas configuré.",
+    "save_settings": "Impossible d’enregistrer les paramètres : %{error}",
+    "download_interrupted": "Le téléchargement a été interrompu.",
+    "install_generated": "Impossible d’installer la carte générée : %{error}",
+    "generated_empty": "Le fichier de la carte générée est manquant ou vide.",
+    "generator_url": "URL de Storm Map Generator non valide : %{error}",
+    "version": "Version non valide « %{raw} » : %{error}",
+    "reach_github": "Impossible de joindre GitHub Releases : %{error}",
+    "parse_release": "Impossible de lire les données de version de GitHub : %{error}",
+    "update_unsigned": "L’installation automatique nécessite une version signée. Téléchargez la mise à jour depuis GitHub Releases.",
+    "init_updater": "Impossible de démarrer l’outil de mise à jour : %{error}",
+    "check_updates": "Échec de la recherche de mises à jour : %{error}",
+    "no_update": "Aucune mise à jour n’est disponible.",
+    "install_update": "Impossible d’installer la mise à jour : %{error}",
+    "map_missing": "Le fichier de carte n’existe pas dans %{path}",
+    "delete_map": "Impossible de supprimer %{slot} : %{error}",
+    "catalog_status": "L’API GitHub a renvoyé HTTP %{status} lors de la récupération des versions de Try Mode 2.0.",
+    "download_status": "Échec du téléchargement de la carte avec HTTP %{status}.",
+    "too_many_redirects": "Trop de redirections lors du téléchargement de la carte.",
+    "switcher_missing": "%{file} est introuvable dans %{path}.",
+    "github_status": "L’API GitHub Releases a renvoyé HTTP %{status}.",
+    "invalid_heroes_folder": "« %{path} » n’est pas un dossier d’installation valide de Heroes of the Storm. Sélectionnez un autre dossier. Si vous pensez que c’est le bon, activez « Ignorer la vérification du dossier » dans les paramètres."
+  },
+  "detection": {
+    "agent_api": "Détecté via l’API de Battle.net Agent sur 127.0.0.1:%{port}",
+    "product_db": "Détecté via product.db de Battle.net Agent",
+    "windows_registry": "Détecté via le registre Windows",
+    "battle_net_config": "Détecté via Battle.net.config",
+    "default_path": "Détecté dans le dossier par défaut de Heroes of the Storm",
+    "not_found": "L’installation de Heroes of the Storm n’a pas été trouvée automatiquement."
+  },
+  "map": {
+    "installed_file": "%{file} a bien été installé dans %{slot}.",
+    "installed": "%{map} a bien été installé. Lancez %{slot} dans le jeu pour utiliser la carte.",
+    "generated_installed": "La carte générée a bien été installée. Lancez %{slot} dans le jeu pour utiliser la carte.",
+    "deleted": "%{slot} a bien été supprimé. La carte d’origine sera restaurée.",
+    "launched": "%{map} a été lancé."
+  },
+  "generator": {
+    "window_title": "Try Mode 2.0 Installer - Storm Map Generator pour %{slot}"
+  },
+  "dialog": {
+    "pick_heroes_folder": "Sélectionnez le dossier d’installation de Heroes of the Storm",
+    "pick_map_file": "Sélectionnez un fichier de carte personnalisée pour Heroes of the Storm",
+    "map_file_filter": "Fichiers de carte Storm"
+  },
+  "slot": {
+    "trymode": {
+      "name": "Mode Essai",
+      "description": "La carte se lance lorsque vous entrez dans le mode Essai de Heroes of the Storm."
+    },
+    "beginner": {
+      "name": "Didacticiel : Débutant",
+      "description": "Didacticiel pour débutants."
+    },
+    "mapmechanic": {
+      "name": "Didacticiel : Mécanismes de la carte",
+      "description": "Champs de batailles."
+    },
+    "veteran": {
+      "name": "Didacticiel : Vétéran",
+      "description": "L’épreuve du feu."
+    }
+  },
+  "game_menu": {
+    "menu": "Menu",
+    "tutorials": "Didacticiels",
+    "tutorial": "Didacticiel",
+    "battleground_training": "Champs de batailles",
+    "challenges": "Défis",
+    "veteran_introduction": "L’épreuve du feu"
+  }
+}

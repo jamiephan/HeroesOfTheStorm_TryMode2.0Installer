@@ -1,0 +1,132 @@
+{
+  "common": {
+    "close": "닫기",
+    "cancel": "취소",
+    "delete": "삭제",
+    "run": "플레이",
+    "browse": "찾아보기",
+    "autoDetect": "자동 감지",
+    "map": "맵",
+    "actions": "작업",
+    "customMap": "사용자 지정 맵"
+  },
+  "nav": {
+    "minimize": "최소화",
+    "windowControls": "창 제어"
+  },
+  "setup": {
+    "title": "히어로즈 오브 더 스톰을 찾을 수 없음",
+    "message": "사용자 지정 맵을 설치하기 전에 설정에서 히어로즈 오브 더 스톰 설치 폴더를 지정하세요.",
+    "openSettings": "설정 열기"
+  },
+  "settings": {
+    "title": "설정",
+    "game": "히어로즈 오브 더 스톰",
+    "installationFolder": "설치 폴더",
+    "notConfigured": "지정되지 않음",
+    "openFolder": "폴더 열기",
+    "preferences": "환경설정",
+    "language": {
+      "title": "언어",
+      "description": "설치 프로그램에서 사용할 언어입니다."
+    },
+    "showStormMapGenerator": {
+      "title": "Storm Map Generator",
+      "description": "각 맵의 관리 메뉴에 생성기를 표시합니다."
+    },
+    "showConfirmDeletedMap": {
+      "title": "맵 변경 확인",
+      "description": "설치된 맵을 삭제하거나 교체하기 전에 확인합니다."
+    },
+    "skipHeroesPathCheck": {
+      "title": "폴더 검증 건너뛰기",
+      "description": "게임 파일을 확인하지 않고 모든 폴더를 선택할 수 있습니다."
+    },
+    "sourceCode": "소스 코드"
+  },
+  "slots": {
+    "title": "싱글 플레이어 맵",
+    "about": "{{name}} 정보",
+    "launchVia": "게임 내 실행 경로: <b>{{path}}</b>",
+    "officialMap": "공식 맵",
+    "generatorOpen": "생성기 열림",
+    "manage": "관리",
+    "manageSlot": "{{name}} 관리",
+    "installLocal": "로컬 맵 파일 설치",
+    "closeGenerator": "Storm Map Generator 닫기",
+    "openGenerator": "Storm Map Generator로 만들기",
+    "generatorTip": "이 맵을 나만의 버전으로 만드세요. 자동으로 설치됩니다.",
+    "locate": "폴더에서 보기"
+  },
+  "catalog": {
+    "title": "맵 다운로드",
+    "loading": "Try Mode 2.0 맵 목록을 불러오는 중...",
+    "loadFailed": "Try Mode 2.0 맵 목록을 불러오지 못했습니다.",
+    "retry": "다시 시도",
+    "search": "맵 검색",
+    "noMatches": "\"{{query}}\"에 해당하는 맵이 없습니다.",
+    "latestRelease": "최신 버전:",
+    "refresh": "새로 고침",
+    "aiPlayers": "인공지능 플레이어",
+    "runMap": "{{name}} 플레이",
+    "runTip": "설치하지 않고 플레이합니다. 특성 등 일부 요소가 불러와지지 않을 수 있습니다.",
+    "install": "설치",
+    "installMap": "{{name}} 설치",
+    "installTo": "설치 위치"
+  },
+  "drop": {
+    "title": "사용자 지정 맵을 아래에 끌어다 놓아 설치하세요:",
+    "replace": "교체",
+    "invalidTitle": "잘못된 파일",
+    "singleFile": ".stormmap 또는 .sc2map 파일을 한 번에 하나씩 놓아 주세요.",
+    "invalidFile": "놓은 파일이 올바르지 않습니다."
+  },
+  "update": {
+    "check": "업데이트 확인",
+    "available": "업데이트 있음",
+    "checking": "GitHub Releases에서 업데이트를 확인하는 중...",
+    "newVersion": "새 버전을 사용할 수 있습니다: <b>v{{latest}}</b> (현재: v{{current}}).",
+    "upToDate": "최신 버전입니다! 현재 버전: v{{current}}.",
+    "installing": "업데이트를 설치하고 다시 시작하는 중...",
+    "downloading": "업데이트 다운로드 중...",
+    "tryAgain": "다시 시도",
+    "downloadInstall": "다운로드 및 설치",
+    "openRelease": "GitHub 릴리스 열기"
+  },
+  "installing": {
+    "title": "맵 설치 중...",
+    "message": "<b>{{map}}</b> 맵을 다운로드하여 <b>{{slot}}</b>에 설치하고 있습니다.",
+    "wait": "잠시 기다려 주세요..."
+  },
+  "replace": {
+    "title": "설치된 맵을 교체할까요?",
+    "message": "{{slot}}에 이미 사용자 지정 맵이 설치되어 있습니다. 다음으로 교체됩니다: {{replacement}}.",
+    "confirm": "교체",
+    "withChosenFile": "다음에 선택할 파일",
+    "withGenerated": "생성할 맵"
+  },
+  "delete": {
+    "title": "설치된 맵을 삭제할까요?",
+    "message": "{{slot}}의 사용자 지정 맵을 삭제하고 공식 맵으로 복원합니다."
+  },
+  "detect": {
+    "title": "자동 감지",
+    "searching": "히어로즈 오브 더 스톰 설치 위치를 찾는 중...",
+    "found": "히어로즈 오브 더 스톰 감지됨",
+    "foundMessage": "{{details}}\n\n경로: {{path}}",
+    "notFound": "히어로즈 오브 더 스톰을 찾을 수 없음",
+    "notFoundMessage": "{{details}}\n\n\"찾아보기\"를 사용해 히어로즈 오브 더 스톰 폴더를 직접 선택하세요."
+  },
+  "toast": {
+    "installed": "맵 설치됨",
+    "deleted": "맵 삭제됨",
+    "dismiss": "닫기"
+  },
+  "error": {
+    "title": "오류",
+    "unexpected": "예기치 않은 오류가 발생했습니다.",
+    "initialization": "초기화 오류",
+    "installFailed": "설치 실패",
+    "deleteFailed": "삭제 실패"
+  }
+}

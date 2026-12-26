@@ -1,0 +1,132 @@
+{
+  "common": {
+    "close": "Fechar",
+    "cancel": "Cancelar",
+    "delete": "Excluir",
+    "run": "Jogar",
+    "browse": "Procurar",
+    "autoDetect": "Detectar",
+    "map": "Mapa",
+    "actions": "Ações",
+    "customMap": "Mapa personalizado"
+  },
+  "nav": {
+    "minimize": "Minimizar",
+    "windowControls": "Controles da janela"
+  },
+  "setup": {
+    "title": "Heroes of the Storm não encontrado",
+    "message": "Configure a pasta de instalação do Heroes of the Storm nas Configurações antes de instalar mapas personalizados.",
+    "openSettings": "Abrir configurações"
+  },
+  "settings": {
+    "title": "Configurações",
+    "game": "Heroes of the Storm",
+    "installationFolder": "Pasta de instalação",
+    "notConfigured": "Não configurada",
+    "openFolder": "Abrir pasta",
+    "preferences": "Preferências",
+    "language": {
+      "title": "Idioma",
+      "description": "Idioma do instalador."
+    },
+    "showStormMapGenerator": {
+      "title": "Storm Map Generator",
+      "description": "Mostrar o gerador no menu Gerenciar de cada mapa."
+    },
+    "showConfirmDeletedMap": {
+      "title": "Confirmar alterações de mapas",
+      "description": "Perguntar antes de excluir ou substituir mapas instalados."
+    },
+    "skipHeroesPathCheck": {
+      "title": "Ignorar validação da pasta",
+      "description": "Permitir qualquer pasta sem verificar os arquivos do jogo."
+    },
+    "sourceCode": "Código-fonte"
+  },
+  "slots": {
+    "title": "Mapas para um jogador",
+    "about": "Sobre {{name}}",
+    "launchVia": "Iniciar no jogo em: <b>{{path}}</b>",
+    "officialMap": "Mapa oficial",
+    "generatorOpen": "Gerador aberto",
+    "manage": "Gerenciar",
+    "manageSlot": "Gerenciar {{name}}",
+    "installLocal": "Instalar arquivo de mapa local",
+    "closeGenerator": "Fechar Storm Map Generator",
+    "openGenerator": "Criar com Storm Map Generator",
+    "generatorTip": "Crie sua própria versão deste mapa. Ela é instalada automaticamente.",
+    "locate": "Mostrar na pasta"
+  },
+  "catalog": {
+    "title": "Baixar mapas",
+    "loading": "Carregando a lista de mapas do Try Mode 2.0...",
+    "loadFailed": "Não foi possível carregar a lista de mapas do Try Mode 2.0.",
+    "retry": "Tentar novamente",
+    "search": "Pesquisar mapas",
+    "noMatches": "Nenhum mapa corresponde a \"{{query}}\".",
+    "latestRelease": "Última versão:",
+    "refresh": "Atualizar",
+    "aiPlayers": "Jogadores IA",
+    "runMap": "Jogar {{name}}",
+    "runTip": "Jogue sem instalar. Alguns itens, como talentos, podem não carregar.",
+    "install": "Instalar",
+    "installMap": "Instalar {{name}}",
+    "installTo": "Instalar em"
+  },
+  "drop": {
+    "title": "Solte seu mapa personalizado abaixo para instalá-lo:",
+    "replace": "Substituir",
+    "invalidTitle": "Arquivo inválido",
+    "singleFile": "Solte apenas um arquivo .stormmap ou .sc2map por vez.",
+    "invalidFile": "O arquivo que você soltou é inválido."
+  },
+  "update": {
+    "check": "Buscar atualizações",
+    "available": "Atualização disponível",
+    "checking": "Buscando atualizações no GitHub Releases...",
+    "newVersion": "Uma nova versão está disponível: <b>v{{latest}}</b> (atual: v{{current}}).",
+    "upToDate": "Tudo atualizado! Versão atual: v{{current}}.",
+    "installing": "Instalando a atualização e reiniciando...",
+    "downloading": "Baixando a atualização...",
+    "tryAgain": "Tentar novamente",
+    "downloadInstall": "Baixar e instalar",
+    "openRelease": "Abrir versão no GitHub"
+  },
+  "installing": {
+    "title": "Instalando mapa...",
+    "message": "Baixando e instalando <b>{{map}}</b> em <b>{{slot}}</b>.",
+    "wait": "Aguarde..."
+  },
+  "replace": {
+    "title": "Substituir o mapa instalado?",
+    "message": "{{slot}} já tem um mapa personalizado instalado. Ele será substituído por: {{replacement}}.",
+    "confirm": "Substituir",
+    "withChosenFile": "o arquivo que você escolher a seguir",
+    "withGenerated": "o mapa que você gerar"
+  },
+  "delete": {
+    "title": "Excluir o mapa instalado?",
+    "message": "O mapa personalizado em {{slot}} será excluído e o mapa oficial será restaurado."
+  },
+  "detect": {
+    "title": "Detecção automática",
+    "searching": "Procurando a instalação do Heroes of the Storm...",
+    "found": "Heroes of the Storm detectado",
+    "foundMessage": "{{details}}\n\nCaminho: {{path}}",
+    "notFound": "Heroes of the Storm não encontrado",
+    "notFoundMessage": "{{details}}\n\nUse \"Procurar\" para selecionar manualmente a pasta do Heroes of the Storm."
+  },
+  "toast": {
+    "installed": "Mapa instalado",
+    "deleted": "Mapa excluído",
+    "dismiss": "Dispensar"
+  },
+  "error": {
+    "title": "Erro",
+    "unexpected": "Ocorreu um erro inesperado.",
+    "initialization": "Erro de inicialização",
+    "installFailed": "Falha na instalação",
+    "deleteFailed": "Falha ao excluir"
+  }
+}

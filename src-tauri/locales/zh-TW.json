@@ -1,0 +1,109 @@
+{
+  "error": {
+    "unknown_slot": "未知的地圖位置：%{slot_id}",
+    "install_map": "無法安裝地圖檔案：%{error}",
+    "launch_game": "無法啟動《暴雪英霸》：%{error}",
+    "file_unreadable": "所選檔案不存在或無法讀取。",
+    "file_empty": "所選檔案無效或為空，請檢查檔案是否已損毀。",
+    "file_type": "所選檔案無效，必須是 .stormmap 或 .sc2map 檔案。",
+    "map_not_in_release": "「%{asset_name}」不在最新的 Try Mode 2.0 版本中。",
+    "fetch_catalog": "無法取得 Try Mode 2.0 版本清單：%{error}",
+    "parse_catalog": "無法解析 Try Mode 2.0 版本資訊：%{error}",
+    "url_invalid": "地圖下載網址無效：%{error}",
+    "url_https": "地圖下載網址必須使用 HTTPS。",
+    "url_credentials": "地圖下載網址不得包含登入憑證。",
+    "url_no_host": "地圖下載網址缺少伺服器位址。",
+    "url_host": "不允許使用下載伺服器「%{host}」。",
+    "url_not_official": "地圖下載網址必須指向 Try Mode 2.0 的官方檔案。",
+    "http_client": "無法建立 HTTP 用戶端：%{error}",
+    "download_too_large": "地圖下載超過允許的大小上限（%{max_bytes} 位元組）。",
+    "download_request": "下載要求失敗：%{error}",
+    "create_directory": "無法建立目標資料夾：%{error}",
+    "create_temp_map": "無法建立暫存地圖檔案：%{error}",
+    "read_download": "無法讀取已下載的地圖資料：%{error}",
+    "write_map": "無法寫入地圖檔案：%{error}",
+    "download_empty": "下載的地圖檔案為空。",
+    "replace_map": "無法取代地圖檔案：%{error}",
+    "url_scheme": "只能在外部開啟 HTTP(S) 網址。",
+    "folder_path": "資料夾路徑無效。",
+    "folder_dialog": "資料夾選擇已中斷。",
+    "invalid_path": "所選路徑無效：%{error}",
+    "file_dialog": "檔案選擇已中斷。",
+    "locate_file": "無法在檔案總管中顯示檔案：%{error}",
+    "open_folder": "無法開啟資料夾：%{error}",
+    "open_url": "無法開啟網址：%{error}",
+    "open_generator": "無法開啟 Storm Map Generator 視窗：%{error}",
+    "close_generator": "無法關閉 Storm Map Generator 視窗：%{error}",
+    "heroes_path_missing": "尚未設定《暴雪英霸》的路徑。",
+    "save_settings": "無法儲存設定：%{error}",
+    "download_interrupted": "下載已中斷。",
+    "install_generated": "無法安裝產生的地圖：%{error}",
+    "generated_empty": "產生的地圖檔案遺失或為空。",
+    "generator_url": "Storm Map Generator 網址無效：%{error}",
+    "version": "版本「%{raw}」無效：%{error}",
+    "reach_github": "無法連線到 GitHub Releases：%{error}",
+    "parse_release": "無法解析 GitHub 版本資訊：%{error}",
+    "update_unsigned": "自動安裝需要已簽署的版本。請從 GitHub Releases 下載更新。",
+    "init_updater": "無法啟動更新程式：%{error}",
+    "check_updates": "檢查更新失敗：%{error}",
+    "no_update": "目前沒有可用的更新。",
+    "install_update": "無法安裝更新：%{error}",
+    "map_missing": "地圖檔案不存在：%{path}",
+    "delete_map": "無法刪除%{slot}：%{error}",
+    "catalog_status": "取得 Try Mode 2.0 版本時，GitHub API 傳回 HTTP %{status}。",
+    "download_status": "地圖下載失敗：HTTP %{status}。",
+    "too_many_redirects": "下載地圖時重新導向次數過多。",
+    "switcher_missing": "在 %{path} 找不到 %{file}。",
+    "github_status": "GitHub Releases API 傳回 HTTP %{status}。",
+    "invalid_heroes_folder": "「%{path}」不是有效的《暴雪英霸》安裝資料夾，請選擇其他資料夾。如果你確定該資料夾正確，請在設定中開啟「略過資料夾驗證」。"
+  },
+  "detection": {
+    "agent_api": "透過 Battle.net Agent API（127.0.0.1:%{port}）偵測到",
+    "product_db": "透過 Battle.net Agent product.db 偵測到",
+    "windows_registry": "透過 Windows 登錄偵測到",
+    "battle_net_config": "透過 Battle.net.config 偵測到",
+    "default_path": "在《暴雪英霸》預設資料夾中偵測到",
+    "not_found": "無法自動找到《暴雪英霸》的安裝位置。"
+  },
+  "map": {
+    "installed_file": "%{file} 已成功安裝到%{slot}。",
+    "installed": "%{map} 已成功安裝。請在遊戲中啟動%{slot}以使用該地圖。",
+    "generated_installed": "產生的地圖已成功安裝。請在遊戲中啟動%{slot}以使用該地圖。",
+    "deleted": "%{slot}的地圖已成功刪除，將還原為原始地圖。",
+    "launched": "%{map} 已啟動。"
+  },
+  "generator": {
+    "window_title": "Try Mode 2.0 Installer - %{slot}的 Storm Map Generator"
+  },
+  "dialog": {
+    "pick_heroes_folder": "請選擇《暴雪英霸》的安裝資料夾",
+    "pick_map_file": "請選擇《暴雪英霸》自訂地圖檔案",
+    "map_file_filter": "Storm 地圖檔案"
+  },
+  "slot": {
+    "trymode": {
+      "name": "試試看模式",
+      "description": "在《暴雪英霸》中進入試試看模式時會啟動該地圖。"
+    },
+    "beginner": {
+      "name": "教學：新手",
+      "description": "新手教學。"
+    },
+    "mapmechanic": {
+      "name": "教學：地圖機制",
+      "description": "戰場訓練。"
+    },
+    "veteran": {
+      "name": "教學：老手",
+      "description": "精英挑戰。"
+    }
+  },
+  "game_menu": {
+    "menu": "選單",
+    "tutorials": "教學",
+    "tutorial": "教學",
+    "battleground_training": "戰場訓練",
+    "challenges": "精英挑戰",
+    "veteran_introduction": "精英挑戰"
+  }
+}

@@ -33,6 +33,9 @@ dirs = "6"
 semver = "1"
 thiserror = "2"
 uuid = { version = "1", features = ["v4"] }
+tauri-plugin-single-instance = "2"
+rust-i18n = "4"
+sys-locale = "0.3"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"

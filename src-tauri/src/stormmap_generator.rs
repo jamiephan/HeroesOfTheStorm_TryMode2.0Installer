@@ -2,6 +2,7 @@ use crate::atomic_fs::{move_atomically, StagedFile};
 use crate::maps::SlotLocation;
 use crate::settings::AppSettings;
 use crate::AppState;
+use rust_i18n::t;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -149,7 +150,7 @@ impl FinishedDownload {
 
         if !success {
             discard_foreign(&foreign);
-            return Err("The download was interrupted.".to_string());
+            return Err(t!("error.download_interrupted").into_owned());
         }
 
         let non_empty = |p: &Path| std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.len() > 0);
@@ -157,9 +158,9 @@ impl FinishedDownload {
         if let Some(source) = foreign.as_deref().filter(|p| p.is_file()) {
             let result = if non_empty(source) {
                 move_atomically(source, &target)
-                    .map_err(|e| format!("Failed to install generated map: {e}"))
+                    .map_err(|e| t!("error.install_generated", error = e).into_owned())
             } else {
-                Err("The generated map file is missing or empty.".to_string())
+                Err(t!("error.generated_empty").into_owned())
             };
             discard_foreign(&foreign);
             return result;
@@ -168,8 +169,8 @@ impl FinishedDownload {
         match staged {
             Some(staged) if non_empty(staged.path()) => staged
                 .commit()
-                .map_err(|e| format!("Failed to install generated map: {e}")),
-            _ => Err("The generated map file is missing or empty.".to_string()),
+                .map_err(|e| t!("error.install_generated", error = e).into_owned()),
+            _ => Err(t!("error.generated_empty").into_owned()),
         }
     }
 }
@@ -195,9 +196,7 @@ fn install_finished_payload(
     match result {
         Ok(()) => MapInstallFinishedPayload {
             success: true,
-            message: format!(
-                "The generated map has been successfully installed. Please launch {slot_name} in the game to use the map."
-            ),
+            message: t!("map.generated_installed", slot = slot_name).into_owned(),
         },
         Err(message) => MapInstallFinishedPayload {
             success: false,
@@ -221,11 +220,11 @@ pub fn open_generator_window(app: &AppHandle, slot_id: &str) -> Result<AppSettin
 
     let url_str = format!(
         "https://{GENERATOR_HOST}/?type=INSTALLER&mapName={}",
-        encode_query_value(&slot.name)
+        encode_query_value(&slot.english_name())
     );
     let parsed_url: tauri::Url = url_str
         .parse()
-        .map_err(|e| format!("Invalid Storm Map Generator URL: {e}"))?;
+        .map_err(|e| t!("error.generator_url", error = e).into_owned())?;
 
     let session = Arc::new(Mutex::new(GeneratorDownloadSession::new(
         location.target().to_path_buf(),
@@ -242,10 +241,7 @@ pub fn open_generator_window(app: &AppHandle, slot_id: &str) -> Result<AppSettin
     let slot_id_close = slot.id.clone();
 
     let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::External(parsed_url))
-        .title(format!(
-            "Try Mode 2.0 Installer - Storm Map Generator for {}",
-            slot.name
-        ))
+        .title(t!("generator.window_title", slot = slot.name))
         .inner_size(900.0, 650.0)
         .min_inner_size(640.0, 480.0)
         .background_color(Color(26, 9, 51, 255))
@@ -307,7 +303,7 @@ pub fn open_generator_window(app: &AppHandle, slot_id: &str) -> Result<AppSettin
             true
         })
         .build()
-        .map_err(|e| format!("Failed to open Storm Map Generator window: {e}"))?;
+        .map_err(|e| t!("error.open_generator", error = e).into_owned())?;
 
     window.on_window_event(move |event| {
         if matches!(

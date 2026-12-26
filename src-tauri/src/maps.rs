@@ -1,4 +1,5 @@
 use crate::atomic_fs::{copy_atomically, StagedFile};
+use rust_i18n::t;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -49,23 +50,34 @@ pub struct MapSlot {
     file_name: &'static str,
 }
 
+/// Builds a slot whose texts come from the `slot.<id>` translations. `in_game_path` holds
+/// `game_menu` translation keys.
 fn slot(
     id: &str,
-    name: &str,
     maps_subdir: &'static str,
     file_name: &'static str,
-    text: &str,
     in_game_path: Option<&[&str]>,
 ) -> MapSlot {
     MapSlot {
         id: id.to_string(),
-        name: name.to_string(),
+        name: t!(format!("slot.{id}.name")).into_owned(),
         description: MapSlotDescription {
-            text: text.to_string(),
-            in_game_path: in_game_path.map(|p| p.iter().map(|s| s.to_string()).collect()),
+            text: t!(format!("slot.{id}.description")).into_owned(),
+            in_game_path: in_game_path.map(|path| {
+                path.iter()
+                    .map(|key| t!(format!("game_menu.{key}")).into_owned())
+                    .collect()
+            }),
         },
         maps_subdir,
         file_name,
+    }
+}
+
+impl MapSlot {
+    /// Name that does not change with the display language, for use outside the app.
+    pub fn english_name(&self) -> String {
+        t!(format!("slot.{}.name", self.id), locale = "en").into_owned()
     }
 }
 
@@ -73,35 +85,27 @@ pub fn map_slots() -> Vec<MapSlot> {
     vec![
         slot(
             "trymode",
-            "Try Mode",
             "heroes/singleplayermaps",
             "(10)trymemode.stormmap",
-            "The map can be launched when entering Try Mode in Heroes of the Storm.",
             None,
         ),
         slot(
             "beginner",
-            "Tutorial: Beginner",
             "heroes/singleplayermaps/startingexperience",
             "tutorial01.stormmap",
-            "Beginner Tutorial.",
-            Some(&["Settings", "Tutorials", "Tutorial"]),
+            Some(&["menu", "tutorials", "tutorial"]),
         ),
         slot(
             "mapmechanic",
-            "Tutorial: Map Mechanic",
             "heroes/singleplayermaps/startingexperience",
             "tutorialmapmechanics.stormmap",
-            "Battleground Training.",
-            Some(&["Settings", "Tutorials", "Battleground Training"]),
+            Some(&["menu", "tutorials", "battleground_training"]),
         ),
         slot(
             "veteran",
-            "Tutorial: Veteran",
             "heroes/singleplayermaps/startingexperience",
             "tutorialveteran.stormmap",
-            "Veteran Introduction.",
-            Some(&["Settings", "Challenges", "Veteran Introduction"]),
+            Some(&["menu", "challenges", "veteran_introduction"]),
         ),
     ]
 }
@@ -122,7 +126,7 @@ impl SlotLocation {
             .into_iter()
             .find(|s| s.id == slot_id)
             .map(|slot| Self::for_slot(heroes_path, slot))
-            .ok_or_else(|| format!("Unknown map slot: {slot_id}"))
+            .ok_or_else(|| t!("error.unknown_slot", slot_id = slot_id).into_owned())
     }
 
     fn for_slot(heroes_path: &Path, slot: MapSlot) -> Self {
@@ -151,10 +155,7 @@ impl SlotLocation {
         if self.is_installed() {
             Ok(&self.target)
         } else {
-            Err(format!(
-                "Map file does not exist at {}",
-                self.target.display()
-            ))
+            Err(t!("error.map_missing", path = self.target.display()).into_owned())
         }
     }
 
@@ -166,29 +167,29 @@ impl SlotLocation {
     pub fn install_from_file(&self, source_file: &Path) -> Result<String, String> {
         validate_custom_map_file(source_file)?;
         copy_atomically(source_file, &self.target)
-            .map_err(|e| format!("Failed to install map file: {e}"))?;
-        Ok(format!(
-            "{} has been successfully installed to {}.",
-            source_file.display(),
-            self.slot.name
-        ))
+            .map_err(|e| t!("error.install_map", error = e).into_owned())?;
+        Ok(t!(
+            "map.installed_file",
+            file = source_file.display(),
+            slot = self.slot.name
+        )
+        .into_owned())
     }
 
     pub async fn install_online(&self, map: &OnlineMap) -> Result<String, String> {
         download_map_to_path(&map.download_url, &self.target).await?;
-        Ok(format!(
-            "{} has been successfully installed. Please launch {} in the game to use the map.",
-            map.pretty_name, self.slot.name
-        ))
+        Ok(t!(
+            "map.installed",
+            map = map.pretty_name,
+            slot = self.slot.name
+        )
+        .into_owned())
     }
 
     pub fn delete(&self) -> Result<String, String> {
         std::fs::remove_file(&self.target)
-            .map_err(|e| format!("Failed to delete {}: {e}", self.slot.name))?;
-        Ok(format!(
-            "{} has been successfully deleted. It will be restored to the original map.",
-            self.slot.name
-        ))
+            .map_err(|e| t!("error.delete_map", slot = self.slot.name, error = e).into_owned())?;
+        Ok(t!("map.deleted", slot = self.slot.name).into_owned())
     }
 
     pub fn launch(&self) -> Result<String, String> {
@@ -197,8 +198,8 @@ impl SlotLocation {
         Command::new(&switcher)
             .arg(self.switcher_arg())
             .spawn()
-            .map_err(|e| format!("Failed to launch Heroes of the Storm: {e}"))?;
-        Ok(format!("{} has been launched.", self.slot.name))
+            .map_err(|e| t!("error.launch_game", error = e).into_owned())?;
+        Ok(t!("map.launched", map = self.slot.name).into_owned())
     }
 }
 
@@ -212,13 +213,10 @@ pub fn scan_installed_maps(heroes_path: &Path) -> Vec<String> {
 }
 
 pub fn validate_custom_map_file(file_path: &Path) -> Result<(), String> {
-    let meta = std::fs::metadata(file_path)
-        .map_err(|_| "The selected file does not exist or cannot be read.".to_string())?;
+    let meta =
+        std::fs::metadata(file_path).map_err(|_| t!("error.file_unreadable").into_owned())?;
     if !meta.is_file() || meta.len() == 0 {
-        return Err(
-            "The file you selected is invalid or empty. Please check if your file is corrupted."
-                .to_string(),
-        );
+        return Err(t!("error.file_empty").into_owned());
     }
 
     let valid_ext = file_path
@@ -229,9 +227,7 @@ pub fn validate_custom_map_file(file_path: &Path) -> Result<(), String> {
         });
 
     if !valid_ext {
-        return Err(
-            "The file you selected is invalid. It must be a .stormmap or .sc2map file.".to_string(),
-        );
+        return Err(t!("error.file_type").into_owned());
     }
 
     Ok(())
@@ -319,9 +315,7 @@ impl TryModeCatalog {
         self.maps
             .iter()
             .find(|m| m.asset_name == asset_name)
-            .ok_or_else(|| {
-                format!("\"{asset_name}\" is not part of the latest Try Mode 2.0 release.")
-            })
+            .ok_or_else(|| t!("error.map_not_in_release", asset_name = asset_name).into_owned())
     }
 }
 
@@ -360,19 +354,16 @@ pub async fn fetch_trymode_catalog() -> Result<TryModeCatalog, String> {
         .header("Accept", "application/vnd.github+json")
         .send()
         .await
-        .map_err(|e| format!("Failed to fetch Try Mode 2.0 release list: {e}"))?;
+        .map_err(|e| t!("error.fetch_catalog", error = e).into_owned())?;
 
     if !response.status().is_success() {
-        return Err(format!(
-            "GitHub API returned HTTP {} while fetching Try Mode 2.0 releases.",
-            response.status()
-        ));
+        return Err(t!("error.catalog_status", status = response.status()).into_owned());
     }
 
     let release = response
         .json::<GithubRelease>()
         .await
-        .map_err(|e| format!("Failed to parse Try Mode 2.0 release response: {e}"))?;
+        .map_err(|e| t!("error.parse_catalog", error = e).into_owned())?;
     Ok(TryModeCatalog::from_release(release))
 }
 
@@ -384,33 +375,32 @@ pub async fn fetch_trymode_catalog() -> Result<TryModeCatalog, String> {
 type UrlPolicy = fn(&str) -> Result<reqwest::Url, String>;
 
 pub fn validate_map_download_url(raw: &str) -> Result<reqwest::Url, String> {
-    let url = reqwest::Url::parse(raw).map_err(|e| format!("Invalid map download URL: {e}"))?;
+    let url =
+        reqwest::Url::parse(raw).map_err(|e| t!("error.url_invalid", error = e).into_owned())?;
 
     if url.scheme() != "https" {
-        return Err("Map download URL must use HTTPS.".to_string());
+        return Err(t!("error.url_https").into_owned());
     }
 
     if !url.username().is_empty() || url.password().is_some() {
-        return Err("Map download URL must not contain embedded credentials.".to_string());
+        return Err(t!("error.url_credentials").into_owned());
     }
 
     let host = url
         .host_str()
-        .ok_or_else(|| "Map download URL is missing a host.".to_string())?;
+        .ok_or_else(|| t!("error.url_no_host").into_owned())?;
 
     if !ALLOWED_MAP_DOWNLOAD_HOSTS
         .iter()
         .any(|allowed| host.eq_ignore_ascii_case(allowed))
     {
-        return Err(format!("Map download host '{host}' is not allowed."));
+        return Err(t!("error.url_host", host = host).into_owned());
     }
 
     if host.eq_ignore_ascii_case("github.com")
         && !url.path().starts_with(ALLOWED_GITHUB_DOWNLOAD_PATH_PREFIX)
     {
-        return Err(
-            "Map download URL must point to an official Try Mode 2.0 release asset.".to_string(),
-        );
+        return Err(t!("error.url_not_official").into_owned());
     }
 
     Ok(url)
@@ -427,13 +417,13 @@ fn http_client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .user_agent(user_agent())
         .build()
-        .map_err(|e| format!("Failed to create HTTP client: {e}"))
+        .map_err(|e| t!("error.http_client", error = e).into_owned())
 }
 
 fn download_http_client(policy: UrlPolicy) -> Result<reqwest::Client, String> {
     let redirect_policy = reqwest::redirect::Policy::custom(move |attempt| {
         if attempt.previous().len() >= MAX_MAP_DOWNLOAD_REDIRECTS {
-            return attempt.error("Too many redirects while downloading map.");
+            return attempt.error(t!("error.too_many_redirects").into_owned());
         }
 
         match policy(attempt.url().as_str()) {
@@ -447,7 +437,7 @@ fn download_http_client(policy: UrlPolicy) -> Result<reqwest::Client, String> {
         .connect_timeout(Duration::from_secs(15))
         .redirect(redirect_policy)
         .build()
-        .map_err(|e| format!("Failed to create download HTTP client: {e}"))
+        .map_err(|e| t!("error.http_client", error = e).into_owned())
 }
 
 pub async fn download_map_to_path(url: &str, target_path: &Path) -> Result<(), String> {
@@ -466,7 +456,7 @@ async fn download_with_policy(
     policy: UrlPolicy,
     max_bytes: u64,
 ) -> Result<(), String> {
-    let too_large = || format!("Map download exceeds maximum allowed size of {max_bytes} bytes.");
+    let too_large = || t!("error.download_too_large", max_bytes = max_bytes).into_owned();
 
     let validated_url = policy(url)?;
     let client = download_http_client(policy)?;
@@ -474,13 +464,10 @@ async fn download_with_policy(
         .get(validated_url)
         .send()
         .await
-        .map_err(|e| format!("Download request failed: {e}"))?;
+        .map_err(|e| t!("error.download_request", error = e).into_owned())?;
 
     if !response.status().is_success() {
-        return Err(format!(
-            "Map download failed with HTTP {}.",
-            response.status()
-        ));
+        return Err(t!("error.download_status", status = response.status()).into_owned());
     }
 
     if response.content_length().is_some_and(|len| len > max_bytes) {
@@ -490,19 +477,19 @@ async fn download_with_policy(
     if let Some(parent) = target_path.parent().filter(|p| !p.as_os_str().is_empty()) {
         tokio::fs::create_dir_all(parent)
             .await
-            .map_err(|e| format!("Failed to create target directory: {e}"))?;
+            .map_err(|e| t!("error.create_directory", error = e).into_owned())?;
     }
 
     let staged = StagedFile::beside(target_path);
     let mut file = tokio::fs::File::create(staged.path())
         .await
-        .map_err(|e| format!("Failed to create temporary map file: {e}"))?;
+        .map_err(|e| t!("error.create_temp_map", error = e).into_owned())?;
     let mut total_bytes: u64 = 0;
 
     while let Some(chunk) = response
         .chunk()
         .await
-        .map_err(|e| format!("Failed to read downloaded map bytes: {e}"))?
+        .map_err(|e| t!("error.read_download", error = e).into_owned())?
     {
         total_bytes = total_bytes.saturating_add(chunk.len() as u64);
         if total_bytes > max_bytes {
@@ -510,21 +497,21 @@ async fn download_with_policy(
         }
         file.write_all(&chunk)
             .await
-            .map_err(|e| format!("Failed to write map file: {e}"))?;
+            .map_err(|e| t!("error.write_map", error = e).into_owned())?;
     }
 
     if total_bytes == 0 {
-        return Err("Downloaded map file is empty.".to_string());
+        return Err(t!("error.download_empty").into_owned());
     }
 
     file.flush()
         .await
-        .map_err(|e| format!("Failed to flush map file: {e}"))?;
+        .map_err(|e| t!("error.write_map", error = e).into_owned())?;
     drop(file);
 
     staged
         .commit()
-        .map_err(|e| format!("Failed to replace map file: {e}"))
+        .map_err(|e| t!("error.replace_map", error = e).into_owned())
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -553,7 +540,12 @@ pub fn resolve_heroes_switcher_for_os(
     };
 
     if !switcher.is_file() {
-        return Err(format!("{label} was not found at {}.", switcher.display()));
+        return Err(t!(
+            "error.switcher_missing",
+            file = label,
+            path = switcher.display()
+        )
+        .into_owned());
     }
 
     Ok(switcher)
@@ -563,7 +555,7 @@ fn spawn_switcher_for_temp_map(switcher: &Path, temp_file: &Path) -> Result<(), 
     let arg_path = temp_file.to_string_lossy().replace('\\', "/");
     if let Err(e) = Command::new(switcher).arg(&arg_path).spawn() {
         let _ = std::fs::remove_file(temp_file);
-        return Err(format!("Failed to launch Heroes of the Storm: {e}"));
+        return Err(t!("error.launch_game", error = e).into_owned());
     }
     Ok(())
 }
@@ -583,7 +575,10 @@ pub async fn run_online_map(
     download_map_to_path(&map.download_url, &temp_file).await?;
     spawn_switcher_for_temp_map(&switcher, &temp_file)?;
 
-    Ok((format!("{} has been launched.", map.pretty_name), temp_file))
+    Ok((
+        t!("map.launched", map = map.pretty_name).into_owned(),
+        temp_file,
+    ))
 }
 
 #[cfg(test)]

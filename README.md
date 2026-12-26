@@ -48,6 +48,17 @@ pnpm run verify
 pnpm run tauri:build
 ```
 
+## Translations
+
+The app is available in every language of Heroes of the Storm. It follows the system language until one is picked in **Settings → Language**.
+
+- UI text: `src/i18n/<language>.json`
+- Map names, messages, errors, and native dialogs: `src-tauri/locales/<language>.json`
+
+In-game terms (`slot` and `game_menu`) come from the official game text in [HeroesOfTheStorm_Gamedata](https://github.com/jamiephan/HeroesOfTheStorm_Gamedata), `<locale>.stormdata/**/*.txt` (for example `dede`).
+
+To add a language, add both files, then register it in `src/i18n/index.ts`, `src/types/index.ts` (`Language`), and `src-tauri/src/language.rs`. Tests check that all languages have the same keys.
+
 ## Releases & Signed Auto-Updates
 
 Releases are automated via [release-please](https://github.com/googleapis/release-please) and `.github/workflows/release.yml`, updating `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, and `CHANGELOG.md`.
@@ -71,16 +82,18 @@ When configured, release builds sign updater artifacts and publish `latest.json`
 
 ### Main UI
 
-![Main UI](https://i.imgur.com/L2tJBsD.png)
+![Main UI](docs/screenshots/main.png)
 
-### Map Install List
+### Download Maps
 
-![Map List](https://i.imgur.com/rBhGb1B.png)
+![Download Maps](docs/screenshots/map-list.png)
 
 ### Settings
 
-![Settings](https://i.imgur.com/SW6zxlc.png)
+![Settings](docs/screenshots/settings.png)
 
-### Storm Map Generator Launcher
+### Storm Map Generator
 
-![Storm Map Generator launcher](https://i.imgur.com/n40QmR8.png)
+![Storm Map Generator in the Manage menu](docs/screenshots/storm-map-generator.png)
+
+![Storm Map Generator window](docs/screenshots/storm-map-generator-window.png)

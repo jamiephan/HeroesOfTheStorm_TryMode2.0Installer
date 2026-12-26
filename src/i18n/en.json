@@ -1,0 +1,132 @@
+{
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "run": "Run",
+    "browse": "Browse",
+    "autoDetect": "Auto-Detect",
+    "map": "Map",
+    "actions": "Actions",
+    "customMap": "Custom map"
+  },
+  "nav": {
+    "minimize": "Minimize",
+    "windowControls": "Window controls"
+  },
+  "setup": {
+    "title": "Heroes of the Storm Not Found",
+    "message": "Please configure your Heroes of the Storm installation folder in Settings before installing custom maps.",
+    "openSettings": "Open Settings"
+  },
+  "settings": {
+    "title": "Settings",
+    "game": "Heroes of the Storm",
+    "installationFolder": "Installation Folder",
+    "notConfigured": "Not configured",
+    "openFolder": "Open Folder",
+    "preferences": "Preferences",
+    "language": {
+      "title": "Language",
+      "description": "Language used by the installer."
+    },
+    "showStormMapGenerator": {
+      "title": "Storm Map Generator",
+      "description": "Offer the generator in the Manage menu of each map."
+    },
+    "showConfirmDeletedMap": {
+      "title": "Confirm map changes",
+      "description": "Ask before deleting or replacing installed maps."
+    },
+    "skipHeroesPathCheck": {
+      "title": "Skip folder validation",
+      "description": "Allow selecting any folder without checking game files."
+    },
+    "sourceCode": "Source Code"
+  },
+  "slots": {
+    "title": "Single Player Maps",
+    "about": "About {{name}}",
+    "launchVia": "Launch in game via: <b>{{path}}</b>",
+    "officialMap": "Official map",
+    "generatorOpen": "Generator open",
+    "manage": "Manage",
+    "manageSlot": "Manage {{name}}",
+    "installLocal": "Install Local Map File",
+    "closeGenerator": "Close Storm Map Generator",
+    "openGenerator": "Create with Storm Map Generator",
+    "generatorTip": "Create your own version of this map. It is installed automatically.",
+    "locate": "Locate"
+  },
+  "catalog": {
+    "title": "Download Maps",
+    "loading": "Loading Try Mode 2.0 map list...",
+    "loadFailed": "Failed to load Try Mode 2.0 release list.",
+    "retry": "Retry",
+    "search": "Search maps",
+    "noMatches": "No maps match \"{{query}}\".",
+    "latestRelease": "Latest release:",
+    "refresh": "Refresh",
+    "aiPlayers": "AI players",
+    "runMap": "Run {{name}}",
+    "runTip": "Play without installing. Some things, such as talents, may not load.",
+    "install": "Install",
+    "installMap": "Install {{name}}",
+    "installTo": "Install to"
+  },
+  "drop": {
+    "title": "Drop and install your custom map below:",
+    "replace": "Replace",
+    "invalidTitle": "Invalid File",
+    "singleFile": "Please drop a single .stormmap or .sc2map file at a time.",
+    "invalidFile": "The file you dropped is invalid."
+  },
+  "update": {
+    "check": "Check for Updates",
+    "available": "Update Available",
+    "checking": "Checking GitHub Releases for updates...",
+    "newVersion": "A new version is available: <b>v{{latest}}</b> (current: v{{current}}).",
+    "upToDate": "You are up to date! Current version: v{{current}}.",
+    "installing": "Installing update and restarting...",
+    "downloading": "Downloading update...",
+    "tryAgain": "Try Again",
+    "downloadInstall": "Download & Install",
+    "openRelease": "Open GitHub Release"
+  },
+  "installing": {
+    "title": "Installing Map...",
+    "message": "Downloading and installing <b>{{map}}</b> to <b>{{slot}}</b>.",
+    "wait": "Please wait..."
+  },
+  "replace": {
+    "title": "Replace Installed Map?",
+    "message": "{{slot}} already has a custom map installed. It will be replaced with {{replacement}}.",
+    "confirm": "Replace",
+    "withChosenFile": "the file you choose next",
+    "withGenerated": "the map you generate"
+  },
+  "delete": {
+    "title": "Delete Installed Map?",
+    "message": "The custom map in {{slot}} will be deleted and the official map restored."
+  },
+  "detect": {
+    "title": "Auto-Detect",
+    "searching": "Searching for Heroes of the Storm installation...",
+    "found": "Heroes of the Storm Detected",
+    "foundMessage": "{{details}}\n\nPath: {{path}}",
+    "notFound": "Heroes of the Storm Not Found",
+    "notFoundMessage": "{{details}}\n\nPlease use \"Browse\" to select your Heroes of the Storm folder manually."
+  },
+  "toast": {
+    "installed": "Map Installed",
+    "deleted": "Map Deleted",
+    "dismiss": "Dismiss"
+  },
+  "error": {
+    "title": "Error",
+    "unexpected": "An unexpected error occurred.",
+    "initialization": "Initialization Error",
+    "installFailed": "Installation Failed",
+    "deleteFailed": "Delete Failed"
+  }
+}

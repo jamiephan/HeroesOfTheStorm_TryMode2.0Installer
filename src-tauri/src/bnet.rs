@@ -1,3 +1,4 @@
+use rust_i18n::t;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -61,7 +62,7 @@ pub async fn detect_heroes_path() -> DetectionResult {
                     return DetectionResult {
                         path: Some(normalize_display_path(&path)),
                         source: Some(DetectionSource::AgentApi),
-                        details: format!("Detected via Battle.net Agent API on 127.0.0.1:{port}"),
+                        details: t!("detection.agent_api", port = port).into_owned(),
                     };
                 }
                 diagnostics.push(format!(
@@ -81,7 +82,7 @@ pub async fn detect_heroes_path() -> DetectionResult {
             return DetectionResult {
                 path: Some(normalize_display_path(&path)),
                 source: Some(DetectionSource::ProductDb),
-                details: "Detected via Battle.net Agent product.db".to_string(),
+                details: t!("detection.product_db").into_owned(),
             };
         }
         diagnostics.push(format!(
@@ -96,7 +97,7 @@ pub async fn detect_heroes_path() -> DetectionResult {
             return DetectionResult {
                 path: Some(normalize_display_path(&path)),
                 source: Some(DetectionSource::WindowsRegistry),
-                details: "Detected via Windows Uninstall Registry".to_string(),
+                details: t!("detection.windows_registry").into_owned(),
             };
         }
         diagnostics.push(format!(
@@ -111,7 +112,7 @@ pub async fn detect_heroes_path() -> DetectionResult {
             return DetectionResult {
                 path: Some(normalize_display_path(&path_str)),
                 source: Some(DetectionSource::BattleNetConfig),
-                details: "Detected via Battle.net.config".to_string(),
+                details: t!("detection.battle_net_config").into_owned(),
             };
         }
     }
@@ -123,7 +124,7 @@ pub async fn detect_heroes_path() -> DetectionResult {
             return DetectionResult {
                 path: Some(normalize_display_path(&path_str)),
                 source: Some(DetectionSource::DefaultPath),
-                details: "Detected in default Heroes of the Storm directory".to_string(),
+                details: t!("detection.default_path").into_owned(),
             };
         }
     }
@@ -132,7 +133,7 @@ pub async fn detect_heroes_path() -> DetectionResult {
         path: None,
         source: None,
         details: if diagnostics.is_empty() {
-            "Heroes of the Storm installation not found automatically.".to_string()
+            t!("detection.not_found").into_owned()
         } else {
             diagnostics.join("; ")
         },

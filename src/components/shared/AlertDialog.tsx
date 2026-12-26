@@ -1,89 +1,81 @@
+import { useRef } from 'react';
 import { Button, Modal, Spinner } from 'react-bootstrap';
+import { Trans, useTranslation } from 'react-i18next';
 import { useGlobalContext } from '../../context/GlobalContext';
-import { IconClose, IconInfoCircle, IconRefresh } from './Icons';
+import AppModal from './AppModal';
+import { IconAlertCircle, IconInfoCircle, IconRefresh } from './Icons';
+import LoadingMessage from './LoadingMessage';
 
 export default function AlertDialog() {
+  const { t } = useTranslation();
   const { state, closeDialog } = useGlobalContext();
 
   const handleConfirm = () => closeDialog(true);
   const handleCancel = () => closeDialog(false);
-  const handleDismiss = () => closeDialog(!state.dialog.withYesNo);
 
   const hasParentModal = state.settingsModalOpen || state.updateModalOpen;
   const isDialogStacked = hasParentModal || state.installingMap !== null;
+  // Keep the last map so its name does not vanish while the modal fades out.
+  const installingMapRef = useRef(state.installingMap);
+  if (state.installingMap) installingMapRef.current = state.installingMap;
+  const installingMap = installingMapRef.current;
   const isDialogLoading = Boolean(state.dialog.isLoading);
 
   return (
     <>
-      <Modal
+      <AppModal
         show={state.dialog.show}
-        onHide={isDialogLoading ? undefined : handleDismiss}
-        centered
-        backdrop={isDialogLoading ? 'static' : true}
-        keyboard={!isDialogLoading}
-        className={isDialogStacked ? 'modal-stacked' : undefined}
-        backdropClassName={isDialogStacked ? 'modal-backdrop-stacked' : undefined}
+        onHide={handleCancel}
+        busy={isDialogLoading}
+        stacked={isDialogStacked}
+        icon={
+          isDialogLoading ? (
+            <IconRefresh size={20} strokeWidth={2} />
+          ) : state.dialog.confirmLabel ? (
+            <IconAlertCircle size={20} strokeWidth={2} />
+          ) : (
+            <IconInfoCircle size={20} strokeWidth={2} />
+          )
+        }
+        title={state.dialog.title}
       >
-        <Modal.Header closeButton={!isDialogLoading}>
-          <Modal.Title className="d-inline-flex align-items-center gap-2">
-            {isDialogLoading ? (
-              <IconRefresh size={20} strokeWidth={2} />
-            ) : (
-              <IconInfoCircle size={20} strokeWidth={2} />
-            )}
-            <span>{state.dialog.title}</span>
-          </Modal.Title>
-        </Modal.Header>
-        <Modal.Body className="dialog-message">
+        <Modal.Body className="text-pre-wrap text-break">
           {isDialogLoading ? (
-            <div className="d-flex align-items-center gap-2">
-              <Spinner animation="border" size="sm" role="status" />
-              <span>{state.dialog.message}</span>
-            </div>
+            <LoadingMessage>{state.dialog.message}</LoadingMessage>
           ) : (
             state.dialog.message
           )}
         </Modal.Body>
-        {!isDialogLoading && state.dialog.withYesNo && (
-          <Modal.Footer>
-            <Button
-              variant="outline-light"
-              size="sm"
-              className="d-inline-flex align-items-center gap-1"
-              onClick={handleCancel}
-            >
-              <IconClose size={16} />
-              <span>Cancel</span>
+        {!isDialogLoading && state.dialog.confirmLabel && (
+          <Modal.Footer className="align-items-stretch">
+            <Button variant="dark" size="sm" onClick={handleCancel}>
+              {t('common.cancel')}
             </Button>
-            <Button variant="primary" size="sm" onClick={handleConfirm}>
-              OK
+            <Button variant="danger" size="sm" onClick={handleConfirm}>
+              {state.dialog.confirmLabel}
             </Button>
           </Modal.Footer>
         )}
-      </Modal>
+      </AppModal>
 
-      <Modal
+      <AppModal
         show={state.installingMap !== null}
-        centered
-        backdrop="static"
-        keyboard={false}
-        className={hasParentModal ? 'modal-stacked' : undefined}
-        backdropClassName={hasParentModal ? 'modal-backdrop-stacked' : undefined}
+        busy
+        stacked={hasParentModal}
+        icon={<Spinner animation="border" size="sm" role="status" />}
+        title={t('installing.title')}
       >
-        <Modal.Header>
-          <Modal.Title className="d-inline-flex align-items-center gap-2">
-            <Spinner animation="border" size="sm" role="status" />
-            <span>Installing Map...</span>
-          </Modal.Title>
-        </Modal.Header>
         <Modal.Body>
           <p className="mb-2">
-            Downloading and installing <b>{state.installingMap?.prettyName}</b> to{' '}
-            <b>{state.installingMap?.slotName}</b>.
+            <Trans
+              i18nKey="installing.message"
+              values={{ map: installingMap?.prettyName, slot: installingMap?.slotName }}
+              components={{ b: <b /> }}
+            />
           </p>
-          <p className="text-body-secondary small mb-0">Please wait...</p>
+          <p className="text-body-secondary small mb-0">{t('installing.wait')}</p>
         </Modal.Body>
-      </Modal>
+      </AppModal>
     </>
   );
 }

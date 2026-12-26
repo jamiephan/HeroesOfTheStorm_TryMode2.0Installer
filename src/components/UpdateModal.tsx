@@ -1,5 +1,8 @@
-import { Button, Modal, ProgressBar, Spinner } from 'react-bootstrap';
+import { Modal, ProgressBar } from 'react-bootstrap';
+import { Trans, useTranslation } from 'react-i18next';
 import { useGlobalContext } from '../context/GlobalContext';
+import AppModal from './shared/AppModal';
+import IconButton from './shared/IconButton';
 import {
   IconAlertCircle,
   IconCheckCircle,
@@ -8,8 +11,11 @@ import {
   IconLaunch,
   IconRefresh,
 } from './shared/Icons';
+import LoadingMessage from './shared/LoadingMessage';
+import ReleaseNotes from './shared/ReleaseNotes';
 
 export default function UpdateModal() {
+  const { t } = useTranslation();
   const { state, closeUpdateModal, checkForUpdates, installUpdate, openExternalUrl } =
     useGlobalContext();
 
@@ -27,31 +33,17 @@ export default function UpdateModal() {
       ? Math.min(100, Math.round((updateProgress.downloaded / updateProgress.total) * 100))
       : undefined;
 
-  const isStacked = state.settingsModalOpen;
-
   return (
-    <Modal
+    <AppModal
       show={updateModalOpen}
-      onHide={isInstallingUpdate ? undefined : closeUpdateModal}
-      centered
-      backdrop={isInstallingUpdate ? 'static' : true}
-      keyboard={!isInstallingUpdate}
-      className={isStacked ? 'modal-stacked' : undefined}
-      backdropClassName={isStacked ? 'modal-backdrop-stacked' : undefined}
+      onHide={closeUpdateModal}
+      busy={isInstallingUpdate}
+      stacked={state.settingsModalOpen}
+      icon={<IconRefresh size={20} strokeWidth={2} />}
+      title={updateResult?.updateAvailable ? t('update.available') : t('update.check')}
     >
-      <Modal.Header closeButton={!isInstallingUpdate}>
-        <Modal.Title className="d-inline-flex align-items-center gap-2">
-          <IconRefresh size={20} strokeWidth={2} />
-          <span>Check for Updates</span>
-        </Modal.Title>
-      </Modal.Header>
       <Modal.Body>
-        {isCheckingUpdate && (
-          <div className="d-flex align-items-center gap-2">
-            <Spinner animation="border" size="sm" role="status" />
-            <span>Checking GitHub Releases for updates...</span>
-          </div>
-        )}
+        {isCheckingUpdate && <LoadingMessage>{t('update.checking')}</LoadingMessage>}
 
         {updateError && (
           <p className="text-danger d-flex align-items-start gap-2 mb-0">
@@ -67,20 +59,24 @@ export default function UpdateModal() {
                 <p className="d-flex align-items-start gap-2 mb-3">
                   <IconInfoCircle className="text-info flex-shrink-0 mt-1" />
                   <span>
-                    A new version is available: <b>v{updateResult.latestVersion}</b> (current:{' '}
-                    <code>v{updateResult.currentVersion}</code>).
+                    <Trans
+                      i18nKey="update.newVersion"
+                      values={{
+                        latest: updateResult.latestVersion,
+                        current: updateResult.currentVersion,
+                      }}
+                      components={{ b: <b /> }}
+                    />
                   </span>
                 </p>
                 {updateResult.releaseNotes && (
-                  <div className="release-notes-box">{updateResult.releaseNotes}</div>
+                  <ReleaseNotes>{updateResult.releaseNotes}</ReleaseNotes>
                 )}
               </>
             ) : (
               <p className="text-success d-flex align-items-center gap-2 mb-0">
                 <IconCheckCircle className="flex-shrink-0" />
-                <span>
-                  You are up to date! Current version: <code>v{updateResult.currentVersion}</code>.
-                </span>
+                <span>{t('update.upToDate', { current: updateResult.currentVersion })}</span>
               </p>
             )}
           </>
@@ -90,8 +86,8 @@ export default function UpdateModal() {
           <div className="mt-3">
             <p className="mb-1">
               {updateProgress?.stage === 'installing'
-                ? 'Installing update and restarting...'
-                : 'Downloading update...'}
+                ? t('update.installing')
+                : t('update.downloading')}
             </p>
             <ProgressBar
               animated
@@ -101,45 +97,39 @@ export default function UpdateModal() {
           </div>
         )}
       </Modal.Body>
-      {!isCheckingUpdate && (!isInstallingUpdate || Boolean(updateResult?.updateAvailable)) && (
-        <Modal.Footer>
-          {!isInstallingUpdate && (
-            <Button
-              variant="secondary"
-              size="sm"
-              className="d-inline-flex align-items-center gap-1"
+      {(updateResult?.updateAvailable || updateError) && (
+        <Modal.Footer className="align-items-stretch">
+          {!updateResult?.updateAvailable && (
+            <IconButton
+              variant="primary"
               onClick={() => void checkForUpdates()}
+              icon={<IconRefresh />}
             >
-              <IconRefresh size={16} />
-              <span>Check Again</span>
-            </Button>
+              {t('update.tryAgain')}
+            </IconButton>
           )}
 
           {updateResult?.updateAvailable &&
             (updateResult.canAutoInstall ? (
-              <Button
+              <IconButton
                 variant="primary"
-                size="sm"
-                className="d-inline-flex align-items-center gap-1"
                 disabled={isInstallingUpdate}
                 onClick={() => void installUpdate()}
+                icon={<IconDownload />}
               >
-                <IconDownload size={16} />
-                <span>Download &amp; Install</span>
-              </Button>
+                {t('update.downloadInstall')}
+              </IconButton>
             ) : (
-              <Button
+              <IconButton
                 variant="primary"
-                size="sm"
-                className="d-inline-flex align-items-center gap-1"
                 onClick={() => void openExternalUrl(updateResult.releaseUrl)}
+                icon={<IconLaunch />}
               >
-                <IconLaunch size={16} />
-                <span>Open GitHub Release</span>
-              </Button>
+                {t('update.openRelease')}
+              </IconButton>
             ))}
         </Modal.Footer>
       )}
-    </Modal>
+    </AppModal>
   );
 }

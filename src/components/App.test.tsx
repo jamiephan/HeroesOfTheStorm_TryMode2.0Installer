@@ -7,6 +7,7 @@ import type { AppSettings, MapSlot, TryModeCatalog, UpdateCheckResult } from '..
 const invokeMock = vi.fn();
 const listenMock = vi.fn();
 const onDragDropEventMock = vi.fn();
+const minimizeMock = vi.fn();
 
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: (...args: unknown[]) => invokeMock(...args),
@@ -14,6 +15,10 @@ vi.mock('@tauri-apps/api/core', () => ({
 
 vi.mock('@tauri-apps/api/event', () => ({
   listen: (...args: unknown[]) => listenMock(...args),
+}));
+
+vi.mock('@tauri-apps/api/window', () => ({
+  getCurrentWindow: () => ({ minimize: () => minimizeMock() }),
 }));
 
 vi.mock('@tauri-apps/api/webview', () => ({
@@ -66,18 +71,47 @@ function createSettings(overrides: Partial<AppSettings> = {}): AppSettings {
     heroesPath: 'D:\\Games\\Heroes of the Storm',
     heroesPathSource: 'productDb',
     showStormMapGenerator: true,
-    showMoreSettings: false,
     skipHeroesPathCheck: false,
-    showStormMapGeneratorDescription: true,
-    showMapInstallDescription: true,
     showConfirmDeletedMap: true,
     installedMaps: ['trymode'],
     activeStormMapGeneratorWindows: [],
     platform: 'windows',
     mapFilterText: '',
+    language: 'en',
     revision: 1,
     ...overrides,
   };
+}
+
+/** Queries scoped to one map slot's row in Single Player Maps. */
+function slotRow(name: string) {
+  return within(screen.getByText(name, { selector: 'td' }).closest('tr')!);
+}
+
+const LOCAL_FILE = 'Install Local Map File';
+const GENERATE = 'Create with Storm Map Generator';
+const CLOSE_GENERATOR = 'Close Storm Map Generator';
+
+/** Opens a map slot's Manage menu and picks an item. */
+async function chooseFromManage(
+  user: ReturnType<typeof userEvent.setup>,
+  slotName: string,
+  item: string,
+) {
+  const row = slotRow(slotName);
+  await user.click(row.getByRole('button', { name: `Manage ${slotName}` }));
+  await user.click(row.getByRole('button', { name: item }));
+}
+
+/** Opens a downloadable map's Install menu and picks the map slot to install to. */
+async function installTo(
+  user: ReturnType<typeof userEvent.setup>,
+  mapName: string,
+  slotName: RegExp,
+) {
+  const toggle = screen.getByRole('button', { name: `Install ${mapName}` });
+  await user.click(toggle);
+  await user.click(within(toggle.closest('tr')!).getByRole('button', { name: slotName }));
 }
 
 describe('App UI integration', () => {
@@ -104,6 +138,8 @@ describe('App UI integration', () => {
       return Promise.resolve(() => {});
     });
     onDragDropEventMock.mockReset();
+    minimizeMock.mockReset();
+    minimizeMock.mockResolvedValue(undefined);
     onDragDropEventMock.mockResolvedValue(() => {});
 
     currentSettings = createSettings();
@@ -181,7 +217,7 @@ describe('App UI integration', () => {
     });
   });
 
-  it('renders navbar, installed maps, storm map generator, and map table without inline configuration', async () => {
+  it('renders navbar, single player maps, and map table without inline configuration', async () => {
     render(<App />);
 
     expect(await screen.findByText('Alterac Pass')).toBeInTheDocument();
@@ -190,10 +226,96 @@ describe('App UI integration', () => {
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Check for Updates' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Open Folder' })).not.toBeInTheDocument();
-    expect(screen.queryByText('D:\\Games\\Heroes of the Storm')).not.toBeInTheDocument();
+    expect(screen.queryByDisplayValue('D:\\Games\\Heroes of the Storm')).not.toBeInTheDocument();
     expect(screen.getByText(/Cursed Hollow/)).toBeInTheDocument();
-    expect(screen.getByText('Installed Maps')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Storm Map Generator' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Single Player Maps' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Storm Map Generator' })).not.toBeInTheDocument();
+  });
+
+  it('lists every map slot with its status and only offers map actions for custom maps', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText('Alterac Pass');
+
+    const custom = slotRow('Try Mode');
+    expect(custom.getByText('Custom map')).toBeInTheDocument();
+    await user.click(custom.getByRole('button', { name: 'Manage Try Mode' }));
+    for (const name of ['Run', 'Locate', 'Delete', LOCAL_FILE, GENERATE]) {
+      expect(custom.getByRole('button', { name })).toBeInTheDocument();
+    }
+
+    const official = slotRow('Tutorial: Beginner');
+    expect(official.getByText('Official map')).toBeInTheDocument();
+    await user.click(official.getByRole('button', { name: 'Manage Tutorial: Beginner' }));
+    for (const name of ['Run', 'Locate', 'Delete']) {
+      expect(official.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+    for (const name of [LOCAL_FILE, GENERATE]) {
+      expect(official.getByRole('button', { name })).toBeInTheDocument();
+    }
+  });
+
+  it('installs a local map file from the Manage menu after confirming the replacement', async () => {
+    const filePath = 'C:\\maps\\custom.stormmap';
+    const baseImpl = invokeMock.getMockImplementation()!;
+    invokeMock.mockImplementation((cmd: string, args?: Record<string, unknown>) => {
+      if (cmd === 'pick_map_file') return Promise.resolve(filePath);
+      if (cmd === 'install_map_local') {
+        return Promise.resolve({ settings: currentSettings, message: 'Installed.' });
+      }
+      return baseImpl(cmd, args);
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText('Alterac Pass');
+
+    await chooseFromManage(user, 'Try Mode', LOCAL_FILE);
+    expect(await screen.findByText('Replace Installed Map?')).toBeInTheDocument();
+    expect(invokeMock.mock.calls.some(([cmd]) => cmd === 'pick_map_file')).toBe(false);
+
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Replace' }));
+    await waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith('install_map_local', {
+        slotId: 'trymode',
+        filePath,
+      });
+    });
+  });
+
+  it('explains the Storm Map Generator menu item in a tooltip', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText('Alterac Pass');
+
+    const row = slotRow('Tutorial: Beginner');
+    await user.click(row.getByRole('button', { name: 'Manage Tutorial: Beginner' }));
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    await user.hover(row.getByRole('button', { name: GENERATE }));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Create your own version');
+  });
+
+  it('explains each map slot and how to launch it in game in a tooltip', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText('Alterac Pass');
+    expect(screen.queryByText(/Beginner Tutorial/)).not.toBeInTheDocument();
+
+    await user.hover(screen.getByRole('button', { name: 'About Tutorial: Beginner' }));
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip).toHaveTextContent('Beginner Tutorial.');
+    expect(tooltip).toHaveTextContent('Launch in game via: Settings > Tutorials > Tutorial');
+  });
+
+  it('hides the generator menu items when the setting is off', async () => {
+    currentSettings = createSettings({ showStormMapGenerator: false });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText('Alterac Pass');
+
+    expect(slotRow('Tutorial: Beginner').getByText('Official map')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Manage Tutorial: Beginner' }));
+    expect(screen.getByRole('button', { name: LOCAL_FILE })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: GENERATE })).not.toBeInTheDocument();
   });
 
   it('shows setup prompt with Settings and folder actions when heroesPath is missing', async () => {
@@ -204,7 +326,7 @@ describe('App UI integration', () => {
     expect(await screen.findByText('Heroes of the Storm Not Found')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Open Settings' }));
     expect(await screen.findByText('Installation Folder')).toBeInTheDocument();
-    expect(screen.getByText('Not configured')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Not configured')).toBeInTheDocument();
     expect(screen.queryByText('heroesPath')).not.toBeInTheDocument();
   });
 
@@ -218,15 +340,14 @@ describe('App UI integration', () => {
 
     await screen.findByText('Alterac Pass');
 
-    await user.click(screen.getByRole('button', { name: 'Launch' }));
+    await chooseFromManage(user, 'Try Mode', GENERATE);
     expect(invokeMock).toHaveBeenCalledWith('open_storm_map_generator', { slotId: 'trymode' });
 
-    const forceCloseButtons = await screen.findAllByRole('button', { name: 'Force Close' });
-    expect(forceCloseButtons).toHaveLength(2);
+    await waitFor(() => expect(screen.getAllByText('Generator open')).toHaveLength(2));
 
-    await user.click(forceCloseButtons[1]);
+    await chooseFromManage(user, 'Tutorial: Beginner', CLOSE_GENERATOR);
     expect(invokeMock).toHaveBeenCalledWith('close_storm_map_generator', { slotId: 'beginner' });
-    expect(await screen.findByRole('button', { name: 'Launch' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByText('Generator open')).toHaveLength(1));
   });
 
   it('supports signed in-app auto-update download and up-to-date status', async () => {
@@ -260,10 +381,10 @@ describe('App UI integration', () => {
     expect(screen.queryByRole('button', { name: 'Links' })).not.toBeInTheDocument();
 
     const settingsBtn = screen.getByRole('button', { name: 'Settings' });
-    expect(settingsBtn).toHaveTextContent('');
+    expect(settingsBtn).toHaveTextContent('Settings');
 
     await user.click(settingsBtn);
-    expect(await screen.findByText('D:\\Games\\Heroes of the Storm')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('D:\\Games\\Heroes of the Storm')).toBeInTheDocument();
     expect(screen.queryByText('Battle.net product.db')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'About' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open Folder' })).toBeInTheDocument();
@@ -315,17 +436,7 @@ describe('App UI integration', () => {
     expect(invokeMock).toHaveBeenCalledWith('redetect_heroes_path');
     expect(await screen.findByText('Heroes of the Storm Detected')).toBeInTheDocument();
 
-    const dialogs = screen.getAllByRole('dialog');
-    const alertDialog = dialogs.find((el) =>
-      el.textContent?.includes('Heroes of the Storm Detected'),
-    );
-    expect(alertDialog).toBeDefined();
-    expect(alertDialog).toHaveClass('modal-stacked');
-    expect(alertDialog!.querySelector('.modal-header .btn-close')).not.toBeNull();
-    const alertFooterClose = Array.from(alertDialog!.querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'Close',
-    );
-    expect(alertFooterClose).toBeUndefined();
+    await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(1));
   });
 
   it('filters map rows live, renders empty filter state, and confirms before deleting installed maps', async () => {
@@ -334,7 +445,7 @@ describe('App UI integration', () => {
 
     await screen.findByText('Alterac Pass');
 
-    const filterInput = screen.getByLabelText('Filter maps');
+    const filterInput = screen.getByLabelText('Search maps');
     await user.type(filterInput, 'Cursed');
 
     expect(screen.queryByText('Alterac Pass')).not.toBeInTheDocument();
@@ -344,11 +455,11 @@ describe('App UI integration', () => {
     await user.type(filterInput, 'NoSuchMap');
     expect(screen.getByText('No maps match "NoSuchMap".')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(await screen.findByText('Confirm delete custom Try Mode?')).toBeInTheDocument();
+    await chooseFromManage(user, 'Try Mode', 'Delete');
+    expect(await screen.findByText('Delete Installed Map?')).toBeInTheDocument();
     expect(screen.getByRole('dialog')).not.toHaveClass('modal-stacked');
 
-    await user.click(screen.getByRole('button', { name: 'OK' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => {
       expect(invokeMock).toHaveBeenCalledWith('delete_map', { slotId: 'trymode' });
     });
@@ -366,7 +477,8 @@ describe('App UI integration', () => {
       latestVersion: '2.1.0',
       updateAvailable: true,
       canAutoInstall: false,
-      releaseNotes: 'Added arm64 builds',
+      releaseNotes:
+        '### Features\n\n* Added arm64 builds ([abc123](https://github.com/jamiephan/commit/abc123))',
       releaseUrl:
         'https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/releases/latest',
       publishedAt: '2026-12-16T00:00:00Z',
@@ -377,7 +489,12 @@ describe('App UI integration', () => {
 
     expect(invokeMock).toHaveBeenCalledWith('check_app_update');
     expect(await screen.findByText('v2.1.0')).toBeInTheDocument();
-    expect(screen.getByText('Added arm64 builds')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Features' })).toBeInTheDocument();
+    expect(screen.getByText(/Added arm64 builds/)).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'abc123' }));
+    expect(invokeMock).toHaveBeenCalledWith('open_external_url', {
+      url: 'https://github.com/jamiephan/commit/abc123',
+    });
     expect(screen.getByRole('button', { name: 'Open GitHub Release' })).toBeInTheDocument();
 
     const dialogs = screen.getAllByRole('dialog');
@@ -393,6 +510,29 @@ describe('App UI integration', () => {
       (b) => b.textContent?.trim() === 'Close',
     );
     expect(updateFooterClose).toBeUndefined();
+  });
+
+  it('offers Try Again only when the update check failed', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole('button', { name: 'Refresh' });
+
+    const respond = invokeMock.getMockImplementation()!;
+    let offline = true;
+    invokeMock.mockImplementation((cmd, ...args) =>
+      cmd === 'check_app_update' && offline
+        ? Promise.reject('Network unreachable')
+        : respond(cmd, ...args),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await user.click(await screen.findByRole('button', { name: 'Check for Updates' }));
+    expect(await screen.findByText('Network unreachable')).toBeInTheDocument();
+
+    offline = false;
+    await user.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(await screen.findByText(/You are up to date/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try Again' })).not.toBeInTheDocument();
   });
 
   it('automatically checks for updates on startup and only opens the modal when a new version is available', async () => {
@@ -472,11 +612,8 @@ describe('App UI integration', () => {
     });
     expect(await screen.findByText('Heroes of the Storm Detected')).toBeInTheDocument();
 
-    // Dismiss alert dialog, then test error path
-    const alertDialog = screen
-      .getAllByRole('dialog')
-      .find((el) => el.textContent?.includes('Heroes of the Storm Detected'))!;
-    await user.click(alertDialog.querySelector('.modal-header .btn-close') as HTMLElement);
+    // The loading dialog closes and the result is a toast; then test the error path
+    await waitFor(() => expect(loadingDialog).not.toBeInTheDocument());
 
     await user.click(autoDetectBtn);
     expect(autoDetectBtn).toBeDisabled();
@@ -490,6 +627,26 @@ describe('App UI integration', () => {
       expect(autoDetectBtn).not.toBeDisabled();
     });
     expect(await screen.findByText('Detection failed')).toBeInTheDocument();
+  });
+
+  it('keeps the title bar usable and the dialog on the body background while a modal is open', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText('Alterac Pass');
+    const settingsBtn = screen.getByRole('button', { name: 'Settings' });
+    const closeBtn = screen.getByRole('button', { name: 'Close' });
+
+    await chooseFromManage(user, 'Try Mode', 'Delete');
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.querySelector('.modal-content')).toHaveClass('bg-body');
+    expect(settingsBtn).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Minimize', hidden: true }));
+    expect(minimizeMock).toHaveBeenCalledTimes(1);
+
+    await user.click(closeBtn);
+    expect(invokeMock).toHaveBeenCalledWith('close_app');
   });
 
   it('stays silent on startup when update check fails with a network error', async () => {
@@ -516,7 +673,7 @@ describe('App UI integration', () => {
 
     await screen.findByText('Alterac Pass');
 
-    const filterInput = screen.getByLabelText('Filter maps');
+    const filterInput = screen.getByLabelText('Search maps');
     await user.type(filterInput, 'Cursed');
 
     expect(screen.queryByText('Alterac Pass')).not.toBeInTheDocument();
@@ -572,11 +729,11 @@ describe('App UI integration', () => {
 
     await screen.findByText('Alterac Pass');
 
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(await screen.findByText('Confirm delete custom Try Mode?')).toBeInTheDocument();
+    await chooseFromManage(user, 'Try Mode', 'Delete');
+    expect(await screen.findByText('Delete Installed Map?')).toBeInTheDocument();
     expect(invokeMock).not.toHaveBeenCalledWith('delete_map', { slotId: 'trymode' });
 
-    await user.click(screen.getByRole('button', { name: 'OK' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => {
       expect(invokeMock).toHaveBeenCalledWith('delete_map', { slotId: 'trymode' });
     });
@@ -592,20 +749,43 @@ describe('App UI integration', () => {
 
     await screen.findByText('Alterac Pass');
 
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(screen.queryByText('Confirm delete custom Try Mode?')).not.toBeInTheDocument();
+    await chooseFromManage(user, 'Try Mode', 'Delete');
+    expect(screen.queryByText('Delete Installed Map?')).not.toBeInTheDocument();
     await waitFor(() => {
       expect(invokeMock).toHaveBeenCalledWith('delete_map', { slotId: 'trymode' });
     });
   });
+  it('marks the slots with a custom map in the Install menu', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText('Alterac Pass');
+
+    const toggle = screen.getByRole('button', { name: 'Install Alterac Pass' });
+    await user.click(toggle);
+    const row = within(toggle.closest('tr')!);
+    expect(row.getByRole('button', { name: /^Try Mode/ })).toHaveTextContent('Custom map');
+    expect(row.getByRole('button', { name: /^Tutorial: Beginner/ })).not.toHaveTextContent(
+      'Custom map',
+    );
+  });
+
+  it('warns about running a map without installing it in a tooltip', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText('Alterac Pass');
+
+    await user.hover(screen.getByRole('button', { name: 'Run Alterac Pass' }));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/talents, may not load/);
+  });
+
   it('installs an online map by asset name after confirming the override', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     await screen.findByText('Alterac Pass');
-    await user.click(screen.getAllByRole('button', { name: 'Install' })[0]);
-    expect(await screen.findByText('Confirm override custom Try Mode?')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'OK' }));
+    await installTo(user, 'Alterac Pass', /^Try Mode/);
+    expect(await screen.findByText('Replace Installed Map?')).toBeInTheDocument();
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Replace' }));
 
     await waitFor(() => {
       expect(invokeMock).toHaveBeenCalledWith('install_map_online', {
@@ -613,7 +793,12 @@ describe('App UI integration', () => {
         assetName: 'Alterac.Pass.stormmap',
       });
     });
-    expect(await screen.findByText('Map installed successfully.')).toBeInTheDocument();
+    const toast = (await screen.findByText('Map installed successfully.')).closest('.toast');
+    expect(toast).toHaveTextContent('Map Installed');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(within(toast as HTMLElement).getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(toast).not.toBeInTheDocument());
   });
 
   it('keeps a newer settings event when an older command response arrives later', async () => {
@@ -632,9 +817,9 @@ describe('App UI integration', () => {
     const user = userEvent.setup();
     render(<App />);
     await screen.findByText('Alterac Pass');
-    expect(screen.queryByText('Tutorial: Beginner', { selector: 'td' })).not.toBeInTheDocument();
+    expect(slotRow('Tutorial: Beginner').getByText('Official map')).toBeInTheDocument();
 
-    await user.click(screen.getAllByRole('button', { name: 'Install' })[0]);
+    await installTo(user, 'Alterac Pass', /^Try Mode/);
     await waitFor(() => expect(resolveInstall).toBeDefined());
 
     // The backend broadcasts the install (rev 6) and then a later change (rev 7)...
@@ -642,12 +827,14 @@ describe('App UI integration', () => {
     const later = { ...afterInstall, installedMaps: ['trymode', 'beginner'], revision: 7 };
     emitEvent('settings-updated', afterInstall);
     emitEvent('settings-updated', later);
-    expect(await screen.findByText('Tutorial: Beginner', { selector: 'td' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(slotRow('Tutorial: Beginner').getByText('Custom map')).toBeInTheDocument(),
+    );
 
     // ...and only then does the slow install response (rev 6) arrive.
     resolveInstall({ settings: afterInstall, message: 'Map installed successfully.' });
     expect(await screen.findByText('Map installed successfully.')).toBeInTheDocument();
-    expect(screen.getByText('Tutorial: Beginner', { selector: 'td' })).toBeInTheDocument();
+    expect(slotRow('Tutorial: Beginner').getByText('Custom map')).toBeInTheDocument();
   });
 
   it('shows the backend validation error when an invalid file is dropped', async () => {
@@ -670,7 +857,7 @@ describe('App UI integration', () => {
     await screen.findByText('Alterac Pass');
     await waitFor(() => expect(dropHandler).toBeDefined());
 
-    const slotTarget = document.querySelector('.draggable-items') as HTMLElement;
+    const slotTarget = document.querySelector('.drop-target') as HTMLElement;
     slotTarget.getBoundingClientRect = () =>
       ({ left: 0, right: 100, top: 0, bottom: 100 }) as DOMRect;
     dropHandler({
@@ -684,5 +871,35 @@ describe('App UI integration', () => {
     ).toBeInTheDocument();
     expect(invokeMock).toHaveBeenCalledWith('validate_map_file', { filePath: 'C:\\readme.txt' });
     expect(invokeMock).not.toHaveBeenCalledWith('install_map_local', expect.anything());
+  });
+
+  it('switches the whole interface to Spanish from Settings and back', async () => {
+    const user = userEvent.setup();
+    const original = invokeMock.getMockImplementation()!;
+    invokeMock.mockImplementation((cmd: string, args?: Record<string, unknown>) =>
+      cmd === 'get_map_slots' && currentSettings.language === 'es-ES'
+        ? Promise.resolve([{ ...baseMapSlots[0], name: 'Modo de prueba' }])
+        : original(cmd, args),
+    );
+    render(<App />);
+    await screen.findByText('Alterac Pass');
+
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Language' }),
+      'Español (España)',
+    );
+
+    expect(invokeMock).toHaveBeenCalledWith('update_settings', { patch: { language: 'es-ES' } });
+    expect(
+      await screen.findByRole('heading', { name: 'Descargar mapas', hidden: true }),
+    ).toBeVisible();
+    expect(await screen.findByText('Modo de prueba', { selector: 'td' })).toBeInTheDocument();
+    expect(screen.queryByText('Single Player Maps')).not.toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('es-ES');
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Idioma' }), 'English');
+    expect(await screen.findByText('Try Mode', { selector: 'td' })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('en');
   });
 });
