@@ -14,6 +14,8 @@ export default defineConfig({
   envPrefix: ['VITE_', 'TAURI_ENV_*'],
   build: {
     target: 'esnext',
+    // The app loads from disk, not over a network, so one larger chunk is fine.
+    chunkSizeWarningLimit: 1000,
     minify: !process.env.TAURI_ENV_DEBUG ? 'oxc' : false,
     sourcemap: Boolean(process.env.TAURI_ENV_DEBUG),
   },
