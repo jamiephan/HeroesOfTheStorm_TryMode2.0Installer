@@ -13,9 +13,7 @@ import { IconFolderOpen, IconRefresh, IconSettings } from './shared/Icons';
 export default function Main() {
   const { state, openSettingsModal, pickHeroesFolder, redetectHeroesPath } = useGlobalContext();
   const settings = state.settings;
-  const hasHeroesPath = Boolean(settings?.heroesPath);
-
-  const dragEnabled = Boolean(hasHeroesPath && !hasOpenModal(state));
+  const dragEnabled = Boolean(settings?.heroesPath) && !hasOpenModal(state);
 
   return (
     <div className="main-body">

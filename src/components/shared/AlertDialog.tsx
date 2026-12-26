@@ -3,6 +3,7 @@ import { Button, Modal, Spinner } from 'react-bootstrap';
 import { useGlobalContext } from '../../context/GlobalContext';
 import AppModal from './AppModal';
 import { IconAlertCircle, IconInfoCircle, IconRefresh } from './Icons';
+import LoadingMessage from './LoadingMessage';
 
 export default function AlertDialog() {
   const { state, closeDialog } = useGlobalContext();
@@ -38,10 +39,7 @@ export default function AlertDialog() {
       >
         <Modal.Body className="text-pre-wrap text-break">
           {isDialogLoading ? (
-            <div className="d-flex align-items-center gap-2">
-              <Spinner animation="border" size="sm" role="status" />
-              <span>{state.dialog.message}</span>
-            </div>
+            <LoadingMessage>{state.dialog.message}</LoadingMessage>
           ) : (
             state.dialog.message
           )}

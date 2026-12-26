@@ -1,4 +1,4 @@
-import { Modal, ProgressBar, Spinner } from 'react-bootstrap';
+import { Modal, ProgressBar } from 'react-bootstrap';
 import { useGlobalContext } from '../context/GlobalContext';
 import AppModal from './shared/AppModal';
 import IconButton from './shared/IconButton';
@@ -10,6 +10,7 @@ import {
   IconLaunch,
   IconRefresh,
 } from './shared/Icons';
+import LoadingMessage from './shared/LoadingMessage';
 import ReleaseNotes from './shared/ReleaseNotes';
 
 export default function UpdateModal() {
@@ -41,10 +42,7 @@ export default function UpdateModal() {
     >
       <Modal.Body>
         {isCheckingUpdate && (
-          <div className="d-flex align-items-center gap-2">
-            <Spinner animation="border" size="sm" role="status" />
-            <span>Checking GitHub Releases for updates...</span>
-          </div>
+          <LoadingMessage>Checking GitHub Releases for updates...</LoadingMessage>
         )}
 
         {updateError && (

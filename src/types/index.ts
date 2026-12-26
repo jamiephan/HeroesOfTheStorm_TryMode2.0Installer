@@ -27,12 +27,7 @@ export type BooleanSettingKey =
   | 'skipHeroesPathCheck'
   | 'showConfirmDeletedMap';
 
-export interface SettingsPatch {
-  showStormMapGenerator?: boolean;
-  skipHeroesPathCheck?: boolean;
-  showConfirmDeletedMap?: boolean;
-  mapFilterText?: string;
-}
+export type SettingsPatch = Partial<Pick<AppSettings, BooleanSettingKey | 'mapFilterText'>>;
 
 export interface MapSlotDescription {
   text: string;

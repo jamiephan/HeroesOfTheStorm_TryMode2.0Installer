@@ -3,7 +3,6 @@ import type { AppSettings, MapSlot, OnlineMap } from '../types';
 import {
   extractFileName,
   filterOnlineMaps,
-  formatDetectionSource,
   formatRelativeTime,
   newerSettings,
   toSlotViews,
@@ -50,15 +49,6 @@ describe('map utilities', () => {
     expect(formatRelativeTime('2026-12-16T11:00:00Z', now)).toBe('1 hour ago');
     expect(formatRelativeTime(null, now)).toBe('');
     expect(formatRelativeTime('not-a-date', now)).toBe('');
-  });
-
-  it('formats detection sources for display badges', () => {
-    expect(formatDetectionSource('agentApi')).toBe('Battle.net Agent API');
-    expect(formatDetectionSource('productDb')).toBe('Battle.net product.db');
-    expect(formatDetectionSource('windowsRegistry')).toBe('Windows Registry');
-    expect(formatDetectionSource('battleNetConfig')).toBe('Battle.net Config');
-    expect(formatDetectionSource('defaultPath')).toBe('Default Folder');
-    expect(formatDetectionSource(null)).toBeNull();
   });
 
   it('extracts filenames from Windows and POSIX paths', () => {

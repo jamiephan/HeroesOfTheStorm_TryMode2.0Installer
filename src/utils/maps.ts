@@ -1,4 +1,4 @@
-import type { AppSettings, DetectionSource, MapSlot, OnlineMap, SlotView } from '../types';
+import type { AppSettings, MapSlot, OnlineMap, SlotView } from '../types';
 
 export function filterOnlineMaps(maps: OnlineMap[], filterText: string): OnlineMap[] {
   const normalizedQuery = filterText.toLowerCase().replace(/[. ()]/g, '');
@@ -39,23 +39,6 @@ export function formatRelativeTime(
     }
   }
   return '';
-}
-
-export function formatDetectionSource(source: DetectionSource | null): string | null {
-  switch (source) {
-    case 'agentApi':
-      return 'Battle.net Agent API';
-    case 'productDb':
-      return 'Battle.net product.db';
-    case 'windowsRegistry':
-      return 'Windows Registry';
-    case 'battleNetConfig':
-      return 'Battle.net Config';
-    case 'defaultPath':
-      return 'Default Folder';
-    default:
-      return null;
-  }
 }
 
 export function extractFileName(filePath: string): string {

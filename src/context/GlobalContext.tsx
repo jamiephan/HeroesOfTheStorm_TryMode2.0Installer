@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { tauriApi } from '../api/tauri';
 import type {
+  ActionResult,
   AppSettings,
   DialogState,
   InstallingMapInfo,
@@ -87,7 +88,6 @@ export type GlobalAction =
   | { type: 'SET_INSTALLING_MAP'; info: InstallingMapInfo | null }
   | { type: 'OPEN_SETTINGS_MODAL' }
   | { type: 'CLOSE_SETTINGS_MODAL' }
-  | { type: 'OPEN_UPDATE_MODAL' }
   | { type: 'CLOSE_UPDATE_MODAL' }
   | { type: 'UPDATE_CHECK_START' }
   | { type: 'UPDATE_CHECK_SUCCESS'; result: UpdateCheckResult; openModal?: boolean }
@@ -159,11 +159,6 @@ export function globalReducer(state: GlobalState, action: GlobalAction): GlobalS
         ...state,
         settingsModalOpen: false,
       };
-    case 'OPEN_UPDATE_MODAL':
-      return {
-        ...state,
-        updateModalOpen: true,
-      };
     case 'CLOSE_UPDATE_MODAL':
       return {
         ...state,
@@ -215,15 +210,13 @@ export function globalReducer(state: GlobalState, action: GlobalAction): GlobalS
   }
 }
 
+type DialogOptions = Pick<DialogState, 'confirmLabel' | 'isLoading' | 'callback'>;
+
 export interface GlobalContextValue {
   state: GlobalState;
   /** Map slots joined with their installed / generator-open state. */
   slots: SlotView[];
-  showDialog: (
-    title: string,
-    message: string,
-    options?: { confirmLabel?: string; isLoading?: boolean; callback?: () => void },
-  ) => void;
+  showDialog: (title: string, message: string, options?: DialogOptions) => void;
   dismissToast: (id: number) => void;
   /** Runs `onConfirm`, asking first when it would replace an installed map. */
   confirmReplaceMap: (slot: MapSlot, replacement: string, onConfirm: () => void) => void;
@@ -268,25 +261,18 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
   const settingsRef = useRef<AppSettings | null>(state.settings);
   settingsRef.current = state.settings;
 
-  const showDialog = useCallback(
-    (
-      title: string,
-      message: string,
-      options?: { confirmLabel?: string; isLoading?: boolean; callback?: () => void },
-    ) => {
-      dispatch({
-        type: 'SHOW_DIALOG',
-        payload: {
-          title,
-          message,
-          confirmLabel: options?.confirmLabel,
-          isLoading: Boolean(options?.isLoading),
-          callback: options?.callback,
-        },
-      });
-    },
-    [],
-  );
+  const showDialog = useCallback((title: string, message: string, options?: DialogOptions) => {
+    dispatch({
+      type: 'SHOW_DIALOG',
+      payload: {
+        title,
+        message,
+        confirmLabel: options?.confirmLabel,
+        isLoading: Boolean(options?.isLoading),
+        callback: options?.callback,
+      },
+    });
+  }, []);
 
   const showToast = useCallback((title: string, message: string) => {
     dispatch({ type: 'SHOW_TOAST', toast: { id: ++toastIdRef.current, title, message } });
@@ -461,6 +447,15 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'SET_REDETECTING_HEROES_PATH', value: false });
   }, [applySettings, runAction, showDialog, showToast]);
 
+  /** Success handler for backend actions that change an installed map. */
+  const finishMapChange = useCallback(
+    (toastTitle: string) => (res: ActionResult) => {
+      applySettings(res.settings);
+      showToast(toastTitle, res.message);
+    },
+    [applySettings, showToast],
+  );
+
   const installMapOnline = useCallback(
     async (slot: MapSlot, map: OnlineMap) => {
       dispatch({
@@ -469,26 +464,20 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
       });
       await runAction(() => tauriApi.installMapOnline(slot.id, map.assetName), {
         errorTitle: 'Installation Failed',
-        onSuccess: (res) => {
-          applySettings(res.settings);
-          showToast('Map Installed', res.message);
-        },
+        onSuccess: finishMapChange('Map Installed'),
       });
       dispatch({ type: 'SET_INSTALLING_MAP', info: null });
     },
-    [applySettings, runAction, showToast],
+    [finishMapChange, runAction],
   );
 
   const installMapFromFile = useCallback(
     (slot: MapSlot, filePath: string) =>
       runAction(() => tauriApi.installMapLocal(slot.id, filePath), {
         errorTitle: 'Installation Failed',
-        onSuccess: (res) => {
-          applySettings(res.settings);
-          showToast('Map Installed', res.message);
-        },
+        onSuccess: finishMapChange('Map Installed'),
       }),
-    [applySettings, runAction, showToast],
+    [finishMapChange, runAction],
   );
 
   const pickAndInstallMapFile = useCallback(
@@ -513,13 +502,10 @@ export function GlobalContextProvider({ children }: { children: ReactNode }) {
         () =>
           void runAction(() => tauriApi.deleteMap(slot.id), {
             errorTitle: 'Delete Failed',
-            onSuccess: (res) => {
-              applySettings(res.settings);
-              showToast('Map Deleted', res.message);
-            },
+            onSuccess: finishMapChange('Map Deleted'),
           }),
       ),
-    [applySettings, confirmIfSlotInstalled, runAction, showToast],
+    [confirmIfSlotInstalled, finishMapChange, runAction],
   );
 
   const locateInstalledMap = useCallback(

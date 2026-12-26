@@ -1,12 +1,12 @@
-import { Button, ButtonGroup, Container, Navbar } from 'react-bootstrap';
+import { ButtonGroup, Container, Navbar } from 'react-bootstrap';
 import appIcon from '../assets/icon.png';
 import { hasOpenModal, useGlobalContext } from '../context/GlobalContext';
-import CloseAppButton from './shared/CloseAppButton';
 import IconButton from './shared/IconButton';
-import { IconMinimize, IconSettings } from './shared/Icons';
+import IconOnlyButton from './shared/IconOnlyButton';
+import { IconClose, IconMinimize, IconSettings } from './shared/Icons';
 
 export default function NavBar() {
-  const { state, openSettingsModal, minimizeWindow } = useGlobalContext();
+  const { state, openSettingsModal, minimizeWindow, closeApp } = useGlobalContext();
 
   return (
     <Navbar bg="dark" variant="dark" fixed="top" className="app-navbar" data-tauri-drag-region>
@@ -38,16 +38,20 @@ export default function NavBar() {
           </IconButton>
 
           <ButtonGroup aria-label="Window controls">
-            <Button
+            <IconOnlyButton
               variant="dark"
-              aria-label="Minimize"
-              title="Minimize"
-              className="d-inline-flex align-items-center p-2"
+              label="Minimize"
+              className="p-2"
               onClick={() => void minimizeWindow()}
-            >
-              <IconMinimize size={20} strokeWidth={2} />
-            </Button>
-            <CloseAppButton />
+              icon={<IconMinimize size={20} strokeWidth={2} />}
+            />
+            <IconOnlyButton
+              variant="danger"
+              label="Close"
+              className="p-2"
+              onClick={() => void closeApp()}
+              icon={<IconClose size={20} strokeWidth={2} />}
+            />
           </ButtonGroup>
         </div>
       </Container>

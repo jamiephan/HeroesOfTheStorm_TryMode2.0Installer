@@ -1,7 +1,8 @@
-import { Button, Form, InputGroup, ListGroup } from 'react-bootstrap';
+import { Form, InputGroup, ListGroup } from 'react-bootstrap';
 import { useGlobalContext } from '../context/GlobalContext';
 import type { BooleanSettingKey } from '../types';
 import IconButton from './shared/IconButton';
+import IconOnlyButton from './shared/IconOnlyButton';
 import { IconFolderOpen, IconLaunch, IconRefresh } from './shared/Icons';
 
 interface PreferenceItem {
@@ -60,25 +61,20 @@ export default function Config() {
               value={heroesPath ?? 'Not configured'}
               title={heroesPath ?? undefined}
             />
-            <Button
+            <IconOnlyButton
               variant="primary"
-              aria-label="Browse"
-              title="Browse"
-              className="d-inline-flex align-items-center"
+              label="Browse"
               onClick={() => void pickHeroesFolder()}
-            >
-              <IconFolderOpen />
-            </Button>
+              icon={<IconFolderOpen />}
+            />
             {heroesPath && (
-              <Button
+              <IconOnlyButton
                 variant="primary"
-                aria-label="Open Folder"
-                title="Open Folder"
-                className="d-inline-flex align-items-center border-start border-1 border-dark"
+                label="Open Folder"
+                className="border-start border-1 border-dark"
                 onClick={() => void openFolder(heroesPath)}
-              >
-                <IconLaunch />
-              </Button>
+                icon={<IconLaunch />}
+              />
             )}
           </InputGroup>
         </Form.Group>

@@ -11,10 +11,6 @@ const REPO_URL = 'https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Instal
 export default function SettingsModal() {
   const { state, closeSettingsModal, checkForUpdates } = useGlobalContext();
 
-  const handleCheckForUpdates = () => {
-    void checkForUpdates();
-  };
-
   return (
     <AppModal
       show={state.settingsModalOpen}
@@ -39,7 +35,7 @@ export default function SettingsModal() {
           )}
           <ExternalLink href={REPO_URL}>Source Code</ExternalLink>
         </div>
-        <IconButton variant="primary" onClick={handleCheckForUpdates} icon={<IconRefresh />}>
+        <IconButton variant="primary" onClick={() => void checkForUpdates()} icon={<IconRefresh />}>
           Check for Updates
         </IconButton>
       </Modal.Footer>

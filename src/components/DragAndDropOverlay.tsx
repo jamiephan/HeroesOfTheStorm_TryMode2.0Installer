@@ -82,10 +82,7 @@ export default function DragAndDropOverlay({ enabled, children }: DragAndDropOve
       void webview
         .onDragDropEvent((event) => {
           const payload = event.payload;
-          if (payload.type === 'enter') {
-            setIsDragActive(true);
-            setHoveredSlotId(findSlotAtPosition(payload.position.x, payload.position.y));
-          } else if (payload.type === 'over') {
+          if (payload.type === 'enter' || payload.type === 'over') {
             setIsDragActive(true);
             setHoveredSlotId(findSlotAtPosition(payload.position.x, payload.position.y));
           } else if (payload.type === 'drop') {
