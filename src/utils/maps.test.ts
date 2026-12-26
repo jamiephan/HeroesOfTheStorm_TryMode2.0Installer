@@ -8,8 +8,13 @@ import {
   toSlotViews,
 } from './maps';
 
-function onlineMap(assetName: string): OnlineMap {
-  return { assetName, displayName: assetName, prettyName: assetName, isAi: false };
+function onlineMap(displayName: string, isAi = false): OnlineMap {
+  return {
+    assetName: `${displayName.replace(/[' ]/g, '.')}${isAi ? '.AI' : ''}.stormmap`,
+    displayName,
+    prettyName: isAi ? `${displayName} (AI)` : displayName,
+    isAi,
+  };
 }
 
 function settings(overrides: Partial<AppSettings> = {}): AppSettings {
@@ -31,17 +36,45 @@ function settings(overrides: Partial<AppSettings> = {}): AppSettings {
 }
 
 describe('map utilities', () => {
-  it('filters online maps ignoring case, dots, spaces, and parentheses', () => {
+  describe('map search', () => {
     const maps = [
-      onlineMap('Alterac.Pass.stormmap'),
-      onlineMap('Alterac.Pass.AI.stormmap'),
-      onlineMap('Cursed.Hollow.stormmap'),
+      onlineMap('Alterac Pass', true),
+      onlineMap('Alterac Pass'),
+      onlineMap('Battlefield of Eternity'),
+      onlineMap("Blackheart's Bay"),
+      onlineMap('Cursed Hollow', true),
+      onlineMap('Cursed Hollow'),
+      onlineMap('Sky Temple'),
+      onlineMap('Volskaya Foundry'),
     ];
+    const search = (text: string) =>
+      filterOnlineMaps(maps, text)
+        .map((map) => map.prettyName)
+        .toSorted();
 
-    expect(filterOnlineMaps(maps, '')).toHaveLength(3);
-    expect(filterOnlineMaps(maps, 'alterac pass')).toHaveLength(2);
-    expect(filterOnlineMaps(maps, '(ai)')).toEqual([maps[1]]);
-    expect(filterOnlineMaps(maps, 'cursed')).toEqual([maps[2]]);
+    it.each(['', '  ', '()'])('keeps every map in order for "%s"', (text) => {
+      expect(filterOnlineMaps(maps, text)).toEqual(maps);
+    });
+
+    it.each([
+      ['ignores case', 'ALTERAC pass', ['Alterac Pass', 'Alterac Pass (AI)']],
+      ['ignores parentheses', '(ai)', ['Alterac Pass (AI)', 'Cursed Hollow (AI)']],
+      ['accepts an apostrophe', "blackheart's", ["Blackheart's Bay"]],
+      ['accepts a missing apostrophe', 'blackhearts bay', ["Blackheart's Bay"]],
+      ['accepts missing spaces', 'skytemple', ['Sky Temple']],
+      ['accepts words in any order', 'hollow cursed', ['Cursed Hollow', 'Cursed Hollow (AI)']],
+      ['accepts separated words', 'cursed ai', ['Cursed Hollow (AI)']],
+      ['accepts a wrong letter', 'curzed', ['Cursed Hollow', 'Cursed Hollow (AI)']],
+      ['accepts a missing letter', 'volskya', ['Volskaya Foundry']],
+      ['accepts initials', 'boe', ['Battlefield of Eternity']],
+      ['accepts initials with a word', 'ch ai', ['Cursed Hollow (AI)']],
+      ['ignores search operators', '!cursed', ['Cursed Hollow', 'Cursed Hollow (AI)']],
+      ['keeps short words exact', 'bay', ["Blackheart's Bay"]],
+      ['ignores the file extension', 'stormmap', []],
+      ['rejects unrelated text', 'NoSuchMap', []],
+    ])('%s', (_, text, expected) => {
+      expect(search(text)).toEqual(expected);
+    });
   });
 
   it('formats relative times safely', () => {
