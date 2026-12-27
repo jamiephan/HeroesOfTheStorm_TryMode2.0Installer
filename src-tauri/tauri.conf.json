@@ -15,10 +15,14 @@
       {
         "label": "main",
         "title": "Try Mode 2.0 Installer",
-        "width": 1024,
-        "height": 728,
+        "width": 768,
         "minWidth": 768,
-        "minHeight": 540,
+        "height": 960,
+        "minHeight": 576,
+        "resizable": true,
+        "maximizable": false,
+        "center": true,
+        "preventOverflow": true,
         "decorations": false,
         "dragDropEnabled": true
       }
