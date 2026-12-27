@@ -8,18 +8,18 @@ export type DetectionSource =
 export type Platform = 'windows' | 'macos' | 'linux';
 
 export type Language =
-  | 'de'
-  | 'en'
-  | 'es-ES'
-  | 'es-MX'
-  | 'fr'
-  | 'it'
-  | 'ko'
-  | 'pl'
-  | 'pt-BR'
-  | 'ru'
-  | 'zh-CN'
-  | 'zh-TW';
+  | 'dede'
+  | 'enus'
+  | 'eses'
+  | 'esmx'
+  | 'frfr'
+  | 'itit'
+  | 'kokr'
+  | 'plpl'
+  | 'ptbr'
+  | 'ruru'
+  | 'zhcn'
+  | 'zhtw';
 
 export interface AppSettings {
   appName: string;

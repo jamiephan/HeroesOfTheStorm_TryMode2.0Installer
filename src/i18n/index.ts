@@ -1,58 +1,76 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import type { Language } from '../types';
-import de from './de.json';
-import en from './en.json';
-import esES from './es-ES.json';
-import esMX from './es-MX.json';
-import fr from './fr.json';
-import it from './it.json';
-import ko from './ko.json';
-import pl from './pl.json';
-import ptBR from './pt-BR.json';
-import ru from './ru.json';
-import zhCN from './zh-CN.json';
-import zhTW from './zh-TW.json';
+import dede from './dede.json';
+import enus from './enus.json';
+import eses from './eses.json';
+import esmx from './esmx.json';
+import frfr from './frfr.json';
+import itit from './itit.json';
+import kokr from './kokr.json';
+import plpl from './plpl.json';
+import ptbr from './ptbr.json';
+import ruru from './ruru.json';
+import zhcn from './zhcn.json';
+import zhtw from './zhtw.json';
 
-/** Languages of Heroes of the Storm, each named in its own language, in the order shown. */
-export const LANGUAGES: Record<Language, string> = {
-  de: 'Deutsch',
-  en: 'English',
-  'es-ES': 'Español (España)',
-  'es-MX': 'Español (Latinoamérica)',
-  fr: 'Français',
-  it: 'Italiano',
-  pl: 'Polski',
-  'pt-BR': 'Português (Brasil)',
-  ru: 'Русский',
-  ko: '한국어',
-  'zh-CN': '简体中文',
-  'zh-TW': '繁體中文',
+/**
+ * Languages of Heroes of the Storm, keyed by the game's locale code, in the order shown. Each has
+ * its name in its own language and the standard tag that browser APIs need (`dede` is not one).
+ */
+export const LANGUAGES: Record<Language, { name: string; tag: string }> = {
+  dede: { name: 'Deutsch', tag: 'de' },
+  enus: { name: 'English', tag: 'en' },
+  eses: { name: 'Español (España)', tag: 'es-ES' },
+  esmx: { name: 'Español (Latinoamérica)', tag: 'es-MX' },
+  frfr: { name: 'Français', tag: 'fr' },
+  itit: { name: 'Italiano', tag: 'it' },
+  plpl: { name: 'Polski', tag: 'pl' },
+  ptbr: { name: 'Português (Brasil)', tag: 'pt-BR' },
+  ruru: { name: 'Русский', tag: 'ru' },
+  kokr: { name: '한국어', tag: 'ko' },
+  zhcn: { name: '简体中文', tag: 'zh-CN' },
+  zhtw: { name: '繁體中文', tag: 'zh-TW' },
 };
 
-export const CATALOGS: Record<Language, typeof en> = {
-  de,
-  en,
-  'es-ES': esES,
-  'es-MX': esMX,
-  fr,
-  it,
-  ko,
-  pl,
-  'pt-BR': ptBR,
-  ru,
-  'zh-CN': zhCN,
-  'zh-TW': zhTW,
+export const CATALOGS: Record<Language, typeof enus> = {
+  dede,
+  enus,
+  eses,
+  esmx,
+  frfr,
+  itit,
+  kokr,
+  plpl,
+  ptbr,
+  ruru,
+  zhcn,
+  zhtw,
 };
 
 declare module 'i18next' {
   interface CustomTypeOptions {
-    resources: { translation: typeof en };
+    resources: { translation: typeof enus };
   }
 }
 
-i18n.on('languageChanged', (language) => {
-  document.documentElement.lang = language;
+/** Standard language tag of the current language, for `lang` attributes and `Intl`. */
+export function currentLanguageTag(): string {
+  return LANGUAGES[i18n.language as Language].tag;
+}
+
+/** Language for a browser tag such as `ko-KR`; English when unsupported. */
+export function languageFromTag(tag: string): Language {
+  const codes = Object.keys(LANGUAGES) as Language[];
+  return (
+    codes.find((code) => LANGUAGES[code].tag === tag) ??
+    codes.find((code) => LANGUAGES[code].tag === tag.split('-')[0]) ??
+    'enus'
+  );
+}
+
+i18n.on('languageChanged', () => {
+  document.documentElement.lang = currentLanguageTag();
 });
 
 void i18n.use(initReactI18next).init({
@@ -60,8 +78,8 @@ void i18n.use(initReactI18next).init({
     Object.entries(CATALOGS).map(([language, translation]) => [language, { translation }]),
   ),
   // Until the saved language arrives from the backend.
-  lng: navigator.language,
-  fallbackLng: 'en',
+  lng: languageFromTag(navigator.language),
+  fallbackLng: 'enus',
   initAsync: false,
   // React already escapes values.
   interpolation: { escapeValue: false },

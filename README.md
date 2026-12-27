@@ -52,10 +52,12 @@ pnpm run tauri:build
 
 The app is available in every language of Heroes of the Storm. It follows the system language until one is picked in **Settings → Language**.
 
-- UI text: `src/i18n/<language>.json`
-- Map names, messages, errors, and native dialogs: `src-tauri/locales/<language>.json`
+Languages use the game's locale codes (for example `dede`, `enus`, `kokr`).
 
-In-game terms (`slot` and `game_menu`) come from the official game text in [HeroesOfTheStorm_Gamedata](https://github.com/jamiephan/HeroesOfTheStorm_Gamedata), `<locale>.stormdata/**/*.txt` (for example `dede`).
+- UI text: `src/i18n/<locale>.json`
+- Map names, messages, errors, and native dialogs: `src-tauri/locales/<locale>.json`
+
+In-game terms (`slot` and `game_menu`) come from the official game text in [HeroesOfTheStorm_Gamedata](https://github.com/jamiephan/HeroesOfTheStorm_Gamedata), `<locale>.stormdata/**/*.txt`.
 
 To add a language, add both files, then register it in `src/i18n/index.ts`, `src/types/index.ts` (`Language`), and `src-tauri/src/language.rs`. Tests check that all languages have the same keys.
 

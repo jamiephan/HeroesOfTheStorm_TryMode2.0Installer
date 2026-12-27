@@ -421,7 +421,7 @@ mod tests {
         assert_eq!(before.language, Language::En);
         assert_eq!(before.map_filter_text, "Alterac");
 
-        let patch: SettingsPatch = serde_json::from_str(r#"{ "language": "es-ES" }"#).unwrap();
+        let patch: SettingsPatch = serde_json::from_str(r#"{ "language": "eses" }"#).unwrap();
         store
             .update(|d| {
                 patch.apply_to(&mut d.preferences);
@@ -429,7 +429,7 @@ mod tests {
             })
             .unwrap();
 
-        assert_eq!(read_settings_file(&fx.config_dir())["language"], "es-ES");
+        assert_eq!(read_settings_file(&fx.config_dir())["language"], "eses");
         assert_eq!(
             fx.open().snapshot().unwrap().preferences.language,
             Language::EsEs

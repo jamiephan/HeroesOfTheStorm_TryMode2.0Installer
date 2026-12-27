@@ -25,7 +25,8 @@ pub enum Language {
 }
 
 impl Language {
-    /// Best match for a locale tag such as `es-AR` or `zh-Hant-HK`; English when unsupported.
+    /// Best match for a game locale code such as `kokr` or a standard tag such as `es-AR` or
+    /// `zh-Hant-HK` (also found in settings saved by older versions); English when unsupported.
     pub fn from_locale(tag: &str) -> Self {
         let tag = tag.replace('_', "-").to_ascii_lowercase();
         let mut parts = tag.split('-');
@@ -33,16 +34,20 @@ impl Language {
         let subtags: Vec<&str> = parts.collect();
         let has = |subtag: &str| subtags.contains(&subtag);
         match language {
-            "de" => Self::De,
+            "de" | "dede" => Self::De,
+            "eses" => Self::EsEs,
+            "esmx" => Self::EsMx,
             // Spanish outside Spain is the Latin American variant.
             "es" if subtags.is_empty() || has("es") => Self::EsEs,
             "es" => Self::EsMx,
-            "fr" => Self::Fr,
-            "it" => Self::It,
-            "ko" => Self::Ko,
-            "pl" => Self::Pl,
-            "pt" => Self::PtBr,
-            "ru" => Self::Ru,
+            "fr" | "frfr" => Self::Fr,
+            "it" | "itit" => Self::It,
+            "ko" | "kokr" => Self::Ko,
+            "pl" | "plpl" => Self::Pl,
+            "pt" | "ptbr" => Self::PtBr,
+            "ru" | "ruru" => Self::Ru,
+            "zhcn" => Self::ZhCn,
+            "zhtw" => Self::ZhTw,
             // The script decides; without one, the region implies it.
             "zh" if has("hans") => Self::ZhCn,
             "zh" if ["hant", "tw", "hk", "mo"].into_iter().any(has) => Self::ZhTw,
@@ -56,20 +61,21 @@ impl Language {
         sys_locale::get_locale().map_or(Self::En, |tag| Self::from_locale(&tag))
     }
 
-    fn code(self) -> &'static str {
+    /// Locale code used by the game, the catalogs, and the settings file.
+    pub fn code(self) -> &'static str {
         match self {
-            Self::De => "de",
-            Self::En => "en",
-            Self::EsEs => "es-ES",
-            Self::EsMx => "es-MX",
-            Self::Fr => "fr",
-            Self::It => "it",
-            Self::Ko => "ko",
-            Self::Pl => "pl",
-            Self::PtBr => "pt-BR",
-            Self::Ru => "ru",
-            Self::ZhCn => "zh-CN",
-            Self::ZhTw => "zh-TW",
+            Self::De => "dede",
+            Self::En => "enus",
+            Self::EsEs => "eses",
+            Self::EsMx => "esmx",
+            Self::Fr => "frfr",
+            Self::It => "itit",
+            Self::Ko => "kokr",
+            Self::Pl => "plpl",
+            Self::PtBr => "ptbr",
+            Self::Ru => "ruru",
+            Self::ZhCn => "zhcn",
+            Self::ZhTw => "zhtw",
         }
     }
 
@@ -162,7 +168,7 @@ mod tests {
     fn catalogs_have_the_same_keys_and_placeholders() {
         let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/locales");
         let read = |path| placeholders(&std::fs::read_to_string(path).unwrap());
-        let english = read(format!("{dir}/en.json").into());
+        let english = read(format!("{dir}/enus.json").into());
         for entry in std::fs::read_dir(dir).unwrap() {
             let path: std::path::PathBuf = entry.unwrap().path();
             assert_eq!(read(path.clone()), english, "{}", path.display());
@@ -172,7 +178,7 @@ mod tests {
     #[test]
     fn translates_with_arguments() {
         assert_eq!(
-            rust_i18n::t!("map.deleted", locale = "es-ES", slot = "X"),
+            rust_i18n::t!("map.deleted", locale = "eses", slot = "X"),
             "X se ha eliminado correctamente. Se restaurará el mapa original."
         );
     }

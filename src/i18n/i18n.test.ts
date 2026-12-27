@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { CATALOGS } from '.';
+import { CATALOGS, LANGUAGES, languageFromTag } from '.';
 
 type Catalog = { [key: string]: string | Catalog };
 
@@ -18,7 +18,20 @@ describe('translations', () => {
   it.each(Object.entries(CATALOGS))(
     '%s has the same keys, placeholders, and tags',
     (_, catalog) => {
-      expect(shape(catalog)).toEqual(shape(CATALOGS.en));
+      expect(shape(catalog)).toEqual(shape(CATALOGS.enus));
     },
   );
+
+  it.each(Object.values(LANGUAGES))('$tag is a tag Intl accepts', ({ tag }) => {
+    expect(Intl.getCanonicalLocales(tag)).toEqual([tag]);
+  });
+
+  it.each([
+    ['ko-KR', 'kokr'],
+    ['zh-TW', 'zhtw'],
+    ['en-GB', 'enus'],
+    ['ja-JP', 'enus'],
+  ])('resolves the browser language %s to %s', (tag, expected) => {
+    expect(languageFromTag(tag)).toBe(expected);
+  });
 });

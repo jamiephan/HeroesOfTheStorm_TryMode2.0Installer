@@ -7,7 +7,7 @@ pub mod settings;
 pub mod stormmap_generator;
 pub mod updater;
 
-rust_i18n::i18n!("locales", fallback = "en");
+rust_i18n::i18n!("locales", fallback = "enus");
 
 use crate::bnet::{detect_heroes_path, DetectionSource};
 use crate::maps::{fetch_trymode_catalog, OnlineMap, TryModeCatalog};

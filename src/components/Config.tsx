@@ -102,11 +102,11 @@ export default function Config() {
                 id="setting-language"
                 className="w-auto"
                 aria-label={t('settings.language.title')}
-                value={settings?.language ?? 'en'}
+                value={settings?.language ?? 'enus'}
                 onChange={(e) => void updateSettings({ language: e.target.value as Language })}
               >
-                {Object.entries(LANGUAGES).map(([code, name]) => (
-                  <option key={code} value={code} lang={code}>
+                {Object.entries(LANGUAGES).map(([code, { name, tag }]) => (
+                  <option key={code} value={code} lang={tag}>
                     {name}
                   </option>
                 ))}

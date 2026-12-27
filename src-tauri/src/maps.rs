@@ -74,13 +74,6 @@ fn slot(
     }
 }
 
-impl MapSlot {
-    /// Name that does not change with the display language, for use outside the app.
-    pub fn english_name(&self) -> String {
-        t!(format!("slot.{}.name", self.id), locale = "en").into_owned()
-    }
-}
-
 pub fn map_slots() -> Vec<MapSlot> {
     vec![
         slot(

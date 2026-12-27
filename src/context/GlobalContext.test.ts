@@ -13,7 +13,7 @@ const sampleSettings: AppSettings = {
   activeStormMapGeneratorWindows: [],
   platform: 'windows',
   mapFilterText: '',
-  language: 'en',
+  language: 'enus',
   revision: 2,
 };
 

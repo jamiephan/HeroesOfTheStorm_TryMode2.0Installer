@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Form, Spinner, Table } from 'react-bootstrap';
 import { useTranslation } from 'react-i18next';
 import { tauriApi } from '../api/tauri';
-import i18n from '../i18n';
+import i18n, { currentLanguageTag } from '../i18n';
 import { useMapFilter } from '../hooks/useMapFilter';
 import type { TryModeCatalog } from '../types';
 import { filterOnlineMaps, formatRelativeTime } from '../utils/maps';
@@ -94,7 +94,9 @@ export default function MapTable() {
     );
   }
 
-  const relativeTime = release ? formatRelativeTime(release.publishedAt, i18n.language) : null;
+  const relativeTime = release
+    ? formatRelativeTime(release.publishedAt, currentLanguageTag())
+    : null;
 
   return (
     <>

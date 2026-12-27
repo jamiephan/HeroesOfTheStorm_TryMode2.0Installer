@@ -77,7 +77,7 @@ function createSettings(overrides: Partial<AppSettings> = {}): AppSettings {
     activeStormMapGeneratorWindows: [],
     platform: 'windows',
     mapFilterText: '',
-    language: 'en',
+    language: 'enus',
     revision: 1,
     ...overrides,
   };
@@ -877,7 +877,7 @@ describe('App UI integration', () => {
     const user = userEvent.setup();
     const original = invokeMock.getMockImplementation()!;
     invokeMock.mockImplementation((cmd: string, args?: Record<string, unknown>) =>
-      cmd === 'get_map_slots' && currentSettings.language === 'es-ES'
+      cmd === 'get_map_slots' && currentSettings.language === 'eses'
         ? Promise.resolve([{ ...baseMapSlots[0], name: 'Modo de prueba' }])
         : original(cmd, args),
     );
@@ -890,7 +890,7 @@ describe('App UI integration', () => {
       'Español (España)',
     );
 
-    expect(invokeMock).toHaveBeenCalledWith('update_settings', { patch: { language: 'es-ES' } });
+    expect(invokeMock).toHaveBeenCalledWith('update_settings', { patch: { language: 'eses' } });
     expect(
       await screen.findByRole('heading', { name: 'Descargar mapas', hidden: true }),
     ).toBeVisible();

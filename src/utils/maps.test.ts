@@ -29,7 +29,7 @@ function settings(overrides: Partial<AppSettings> = {}): AppSettings {
     activeStormMapGeneratorWindows: [],
     platform: 'windows',
     mapFilterText: '',
-    language: 'en',
+    language: 'enus',
     revision: 1,
     ...overrides,
   };

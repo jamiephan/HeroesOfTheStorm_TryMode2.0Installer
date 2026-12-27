@@ -1,4 +1,5 @@
 use crate::atomic_fs::{move_atomically, StagedFile};
+use crate::language::Language;
 use crate::maps::SlotLocation;
 use crate::settings::AppSettings;
 use crate::AppState;
@@ -48,6 +49,14 @@ fn encode_query_value(value: &str) -> String {
         }
     }
     encoded
+}
+
+fn generator_url(map_name: &str, language: Language) -> String {
+    format!(
+        "https://{GENERATOR_HOST}/?type=INSTALLER&mapName={}&locale={}",
+        encode_query_value(map_name),
+        language.code()
+    )
 }
 
 fn is_close_sentinel_url(url: &tauri::Url) -> bool {
@@ -218,11 +227,8 @@ pub fn open_generator_window(app: &AppHandle, slot_id: &str) -> Result<AppSettin
         return update_generator_open(app, &slot.id, true);
     }
 
-    let url_str = format!(
-        "https://{GENERATOR_HOST}/?type=INSTALLER&mapName={}",
-        encode_query_value(&slot.english_name())
-    );
-    let parsed_url: tauri::Url = url_str
+    let language = state.settings.snapshot()?.preferences.language;
+    let parsed_url: tauri::Url = generator_url(&slot.name, language)
         .parse()
         .map_err(|e| t!("error.generator_url", error = e).into_owned())?;
 
@@ -348,6 +354,19 @@ mod tests {
             "Tutorial%3A%20Map%20Mechanic"
         );
         assert_eq!(encode_query_value("alpha_1-2.3~"), "alpha_1-2.3~");
+    }
+
+    #[test]
+    fn generator_url_carries_map_name_and_locale() {
+        assert_eq!(
+            generator_url("Try Mode", Language::Ko),
+            "https://stormmap.jamiephan.net/?type=INSTALLER&mapName=Try%20Mode&locale=kokr"
+        );
+
+        let url: tauri::Url = generator_url("教學：新手", Language::ZhTw).parse().unwrap();
+        let query: Vec<_> = url.query_pairs().into_owned().collect();
+        assert!(query.contains(&("mapName".into(), "教學：新手".into())));
+        assert!(query.contains(&("locale".into(), "zhtw".into())));
     }
 
     #[test]
