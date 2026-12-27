@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.6.0](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/compare/v2.5.0...v2.6.0) (2026-12-27)
+
+
+### Features
+
+* Added multiple locales and stormmap locale param ([42b8166](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/42b816664615109894a1661f379cc8d7ba0229c8))
+* update default window size to 768x960 ([0f817bd](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/commit/0f817bd9952e5beb2665198235c79a59c022c1f3))
+
 ## [2.5.0](https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0Installer/compare/v2.4.0...v2.5.0) (2026-12-26)
 
 
